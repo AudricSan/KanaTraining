@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Services\SocialUserResolver;
+use GuzzleHttp\Exception\ClientException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
+use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirect;
+
+class SocialLoginController extends Controller
+{
+    /** Liste blanche des fournisseurs (D14). */
+    public const PROVIDERS = ['google', 'discord', 'twitch'];
+
+    public function redirect(string $provider): SymfonyRedirect
+    {
+        return Socialite::driver($provider)->redirect();
+    }
+
+    public function callback(Request $request, string $provider, SocialUserResolver $resolver): RedirectResponse
+    {
+        try {
+            if ($request->has('error')) {
+                throw new InvalidStateException;
+            }
+            $socialUser = Socialite::driver($provider)->user();
+        } catch (InvalidStateException|ClientException) {
+            return redirect()->route('home')->with('error', 'Connexion annulée ou refusée.');
+        }
+
+        Auth::login($resolver->resolve($provider, $socialUser), true);
+        $request->session()->regenerate();
+
+        return redirect()->route('home');
+    }
+
+    public function logout(Request $request): RedirectResponse
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('home');
+    }
+}
