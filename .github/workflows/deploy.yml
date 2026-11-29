@@ -94,10 +94,13 @@ jobs:
           put -O vendor vendor/autoload.php
           # 4) Dossiers d'exécution de Laravel : leur contenu n'est jamais envoyé, mais les dossiers
           #    doivent exister (sinon « Please provide a valid cache path »). Sans effet s'ils existent déjà.
+          # Le serveur FTP répond 550 si le dossier existe déjà : on tolère l'échec de ces seules commandes.
+          set cmd:fail-exit no
           mkdir -p storage/framework/cache/data
           mkdir -p storage/framework/sessions
           mkdir -p storage/framework/views
           mkdir -p storage/logs
           mkdir -p bootstrap/cache
+          set cmd:fail-exit yes
           EOF
           lftp -f ftp.lftp
