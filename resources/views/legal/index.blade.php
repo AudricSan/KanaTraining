@@ -65,7 +65,10 @@
 
         <section>
             <h2>{{ __('Licence du code') }}</h2>
-            <p>{!! __('Le code source est publié sous licence :license : lisible par tous, usage commercial par des tiers interdit.', ['license' => $link('https://polyformproject.org/licenses/noncommercial/1.0.0/', 'PolyForm Noncommercial 1.0.0')]) !!}</p>
+            <p>{!! __('Le code source est publié sous licence :license : libre d’utilisation, de modification et de redistribution, à condition de publier le code de toute version modifiée, y compris lorsqu’elle est proposée en ligne.', ['license' => $link('https://www.gnu.org/licenses/agpl-3.0.html', 'GNU AGPL 3.0')]) !!}</p>
+            @if (config('app.source_url'))
+                <p>{!! __('Code source de ce service : :url', ['url' => $link(config('app.source_url'), config('app.source_url'))]) !!}</p>
+            @endif
         </section>
 
         <section>

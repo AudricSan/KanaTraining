@@ -36,7 +36,7 @@ class LegalPageTest extends TestCase
             ->assertSee('1 rue du Test, 1000 Bruxelles')
             ->assertSee('contact@example.test')
             ->assertSee('OVH SAS')
-            ->assertSee('PolyForm Noncommercial 1.0.0')
+            ->assertSee('GNU AGPL 3.0')
             ->assertSee('localStorage', false);
     }
 
@@ -70,7 +70,7 @@ class LegalPageTest extends TestCase
             ->assertSeeText('Noto Sans JP')->assertSeeText('OFL 1.1')
             ->assertSeeText('Publisher')->assertSeeText('Host')->assertSeeText('Data we process')
             ->assertSeeText('Retention period')->assertSeeText('Your rights')->assertSeeText('GDPR')
-            ->assertSeeText('PolyForm Noncommercial 1.0.0')->assertSee('localStorage', false)
+            ->assertSeeText('GNU AGPL 3.0')->assertSee('localStorage', false)
             ->assertSee('Jeanne Exemple')->assertSee('contact@example.test')->assertSee('Back to home')
             ->assertSeeText('Database backups are kept for 14 days')
             ->assertDontSee('Éditeur')->assertDontSee('Hébergeur')->assertDontSee('Tes droits')->assertDontSee('Retour à');

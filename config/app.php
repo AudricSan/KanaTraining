@@ -78,6 +78,12 @@ return [
     |
     */
 
+    /*
+    | URL publique du code source (obligation de l'AGPL 3, article 13).
+    */
+
+    'source_url' => env('APP_SOURCE_URL'),
+
     'locale' => env('APP_LOCALE', 'fr'),
 
     // Copie figée de la langue par défaut : `locale` est modifiée à chaque requête par SetLocale.
