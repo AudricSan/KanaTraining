@@ -83,6 +83,9 @@ jobs:
           set net:max-retries 3
           set cmd:fail-exit yes
           open "$FTP_URL"
-          mirror -R --verbose=1 --parallel=4             -x '(^|/)\.git[^/]*(/|$)' -x '(^|/)\.env[^/]*$'             -x '^(\.claude|\.legacy|\.github|docs|tests|node_modules)(/|$)'             -x '^resources/(js|scss)(/|$)'             -x '^storage/(logs|app/backups)(/|$)'             -x '^storage/framework/(cache|sessions|views)(/|$)'             -x '^(public/hot|ftp\.lftp)$' . .
+          # 1) Application : tout sauf vendor/ (petit), renvoyé à chaque fois.
+          mirror -R --verbose=1 --parallel=4 -x '(^|/)\.git[^/]*(/|$)' -x '(^|/)\.env[^/]*$' -x '^(\.claude|\.legacy|\.github|docs|tests|node_modules|vendor)(/|$)' -x '^resources/(js|scss)(/|$)' -x '^storage/(logs|app/backups)(/|$)' -x '^storage/framework/(cache|sessions|views)(/|$)' -x '^(public/hot|ftp\.lftp)$' . .
+          # 2) vendor/ (9 000 fichiers) : comparé à la taille seulement, donc seuls les fichiers changés repartent.
+          mirror -R --verbose=1 --parallel=8 --ignore-time -x '(^|/)\.git[^/]*(/|$)' vendor vendor
           EOF
           lftp -f ftp.lftp
