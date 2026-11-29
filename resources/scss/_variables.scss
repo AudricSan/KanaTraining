@@ -1,0 +1,59 @@
+// Thème : variables CSS. Défaut = préférence du système ; `data-theme` (posé par le script du <head>) l'emporte.
+// Contrastes visés AA (texte >= 4,5:1, éléments d'interface >= 3:1).
+
+@mixin light {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --text: #1b1f27;
+    --muted: #4b5563;
+    --border: #8b93a1;
+    --border-soft: #d5d9e0;
+    --primary: #1d4ed8;
+    --primary-text: #ffffff;
+    --ok-bg: #e3f5e8;
+    --ok-text: #0f5a26;
+    --ko-bg: #fde8e8;
+    --ko-text: #9b1c1c;
+    --focus: #b45309;
+    color-scheme: light;
+}
+
+@mixin dark {
+    --bg: #12151b;
+    --surface: #1b2029;
+    --text: #eceff4;
+    --muted: #b4bcc9;
+    --border: #7d8798;
+    --border-soft: #333b49;
+    --primary: #7aa2ff;
+    --primary-text: #0b1220;
+    --ok-bg: #12301c;
+    --ok-text: #8ee2a6;
+    --ko-bg: #3b1616;
+    --ko-text: #ffb4b4;
+    --focus: #fbbf24;
+    color-scheme: dark;
+}
+
+:root {
+    @include light;
+
+    --font-sans: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'YuGothic', 'Noto Sans JP', 'Meiryo',
+        system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --radius: 0.75rem;
+    --tap: 2.75rem; // 44 px
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+        @include dark;
+    }
+}
+
+:root[data-theme='light'] {
+    @include light;
+}
+
+:root[data-theme='dark'] {
+    @include dark;
+}
