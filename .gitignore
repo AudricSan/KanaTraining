@@ -117,3 +117,5 @@ Desktop.ini
 # Mascottes : sources de travail (voir docs/PLAN.md, D25 et D26)
 # ==========================================
 /docs/brand/
+
+__pycache__/

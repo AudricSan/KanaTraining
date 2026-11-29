@@ -34,7 +34,7 @@ class CharacterImportTest extends TestCase
     {
         $this->artisan('characters:import')->assertExitCode(0);
 
-        $this->assertSame(11, CharacterSet::count());
+        $this->assertSame(13, CharacterSet::count());
         $this->assertSame($this->expectedTotal(), Character::count());
 
         $kanji = Character::where('character', '日')->firstOrFail();
@@ -62,7 +62,7 @@ class CharacterImportTest extends TestCase
         $this->artisan('characters:import')->assertExitCode(0);
         $this->artisan('characters:import')->assertExitCode(0);
 
-        $this->assertSame(11, CharacterSet::count());
+        $this->assertSame(13, CharacterSet::count());
         $this->assertSame($this->expectedTotal(), Character::count());
     }
 
@@ -85,7 +85,7 @@ class CharacterImportTest extends TestCase
 
         $this->artisan('characters:import', ['--fresh' => true])->assertExitCode(0);
 
-        $this->assertSame(11, CharacterSet::count());
+        $this->assertSame(13, CharacterSet::count());
         $this->assertSame($this->expectedTotal(), Character::count());
     }
 }

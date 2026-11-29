@@ -5,7 +5,7 @@ namespace App\Services\CharacterData;
 /**
  * Référentiel des comptes attendus par jeu de caractères.
  *
- * Source des kanji : listes JLPT de Tanos (tanos.co.uk/jlpt), N5 = 79, N4 = 166, N3 = 367.
+ * Source des kanji : listes JLPT de Tanos (tanos.co.uk/jlpt), N5 = 79, N4 = 166, N3 = 367, N2 = 367, N1 = 1 232.
  * Kana : « entries » compte toutes les entrées du jeu, « active » seulement celles
  * tirées dans les exercices (les inactives sont conservées mais non tirées).
  */
@@ -24,5 +24,7 @@ final class DatasetReference
         'kanji-n5' => ['entries' => 79, 'active' => 79],
         'kanji-n4' => ['entries' => 166, 'active' => 166],
         'kanji-n3' => ['entries' => 367, 'active' => 367],
+        'kanji-n2' => ['entries' => 367, 'active' => 367],
+        'kanji-n1' => ['entries' => 1232, 'active' => 1232],
     ];
 }

@@ -52,6 +52,17 @@ jobs:
           node-version: '22'
           cache: npm
 
+      # Dernière release du dépôt Mascot (privé). Facultatif : sans le secret MASCOT_TOKEN
+      # (PAT à lecture seule « Contents » sur AudricSan/Mascot), les images versionnées sont utilisées.
+      - name: Mascottes (dernière release)
+        if: ${{ env.MASCOT_TOKEN != '' }}
+        env:
+          MASCOT_TOKEN: ${{ secrets.MASCOT_TOKEN }}
+          GH_TOKEN: ${{ secrets.MASCOT_TOKEN }}
+        run: |
+          pip install --quiet pillow
+          python -P scripts/sync-mascots.py latest
+
       - name: Build du front
         run: npm ci && npm run build
 

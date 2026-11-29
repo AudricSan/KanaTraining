@@ -79,7 +79,7 @@
                     'url' => $link('https://www.edrdg.org/wiki/index.php/KANJIDIC_Project', 'https://www.edrdg.org/wiki/index.php/KANJIDIC_Project'),
                 ]) !!}</li>
                 <li>{!! __('Lectures on et kun des kanji : KANJIDIC2 (même attribution et même licence), obtenues via :source.', ['source' => $link('https://kanjiapi.dev', 'kanjiapi.dev')]) !!}</li>
-                <li>{!! __('Listes de kanji JLPT N5 à N3 : :author, :site, licence CC BY, récupérées via le dépôt JLPT_Vocabulary de Bluskyo (licence MIT).', [
+                <li>{!! __('Listes de kanji JLPT N5 à N1 : :author, :site, licence CC BY, récupérées via le dépôt JLPT_Vocabulary de Bluskyo (licence MIT).', [
                     'author' => e('Jonathan Waller'),
                     'site' => $link('https://www.tanos.co.uk/jlpt/', 'tanos.co.uk'),
                 ]) !!}</li>
