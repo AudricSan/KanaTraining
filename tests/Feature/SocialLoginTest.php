@@ -50,6 +50,23 @@ class SocialLoginTest extends TestCase
         $this->assertDatabaseHas('social_accounts', ['user_id' => $user->id, 'provider' => 'google', 'provider_id' => 'g-1']);
     }
 
+    public function test_shared_callback_uses_provider_stored_in_session(): void
+    {
+        $this->fakeProvider('discord', 'd-1', 'kana@example.test', ['verified' => true]);
+
+        $this->withSession(['oauth_provider' => 'discord'])
+            ->get('/callback')->assertRedirect(route('home'));
+
+        $this->assertDatabaseHas('social_accounts', ['provider' => 'discord', 'provider_id' => 'd-1']);
+    }
+
+    public function test_shared_callback_without_session_provider_is_refused(): void
+    {
+        $this->get('/callback')->assertRedirect(route('home'))->assertSessionHas('error');
+
+        $this->assertGuest();
+    }
+
     public function test_second_login_reuses_same_user(): void
     {
         $this->fakeProvider('google', 'g-1', 'kana@example.test', ['email_verified' => true]);

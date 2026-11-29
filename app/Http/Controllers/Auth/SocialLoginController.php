@@ -17,9 +17,23 @@ class SocialLoginController extends Controller
     /** Liste blanche des fournisseurs (D14). */
     public const PROVIDERS = ['google', 'discord', 'twitch'];
 
-    public function redirect(string $provider): SymfonyRedirect
+    public function redirect(Request $request, string $provider): SymfonyRedirect
     {
+        // L'URL de retour commune « /callback » ne porte pas le fournisseur : on le garde en session.
+        $request->session()->put('oauth_provider', $provider);
+
         return Socialite::driver($provider)->redirect();
+    }
+
+    /** URL de retour unique (/callback) : le fournisseur est lu en session. */
+    public function sharedCallback(Request $request, SocialUserResolver $resolver): RedirectResponse
+    {
+        $provider = $request->session()->pull('oauth_provider');
+        if (! in_array($provider, self::PROVIDERS, true)) {
+            return redirect()->route('home')->with('error', __('Connexion annulée ou refusée.'));
+        }
+
+        return $this->callback($request, $provider, $resolver);
     }
 
     public function callback(Request $request, string $provider, SocialUserResolver $resolver): RedirectResponse

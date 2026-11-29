@@ -33,6 +33,7 @@ Route::get('/connexion/{provider}', [SocialLoginController::class, 'redirect'])
     ->whereIn('provider', SocialLoginController::PROVIDERS)->name('login.redirect');
 Route::get('/connexion/{provider}/retour', [SocialLoginController::class, 'callback'])
     ->whereIn('provider', SocialLoginController::PROVIDERS)->name('login.callback');
+Route::get('/callback', [SocialLoginController::class, 'sharedCallback'])->name('login.callback.shared');
 Route::post('/deconnexion', [SocialLoginController::class, 'logout'])->name('logout');
 
 // URL inconnue : passer par le groupe « web » (session, langue) pour que la page 404 soit dans la langue du visiteur.
