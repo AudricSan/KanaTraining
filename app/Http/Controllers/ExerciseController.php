@@ -6,6 +6,7 @@ use App\Exercise\NotEnoughChoicesException;
 use App\Exercise\Run;
 use App\Http\Requests\StartExerciseRequest;
 use App\Models\CharacterSet;
+use App\Progress\ProgressReader;
 use App\Progress\ProgressRecorder;
 use App\Services\ExerciseCharacters;
 use Illuminate\Http\RedirectResponse;
@@ -35,6 +36,7 @@ class ExerciseController extends Controller
     public function __construct(
         private readonly ExerciseCharacters $characters,
         private readonly ProgressRecorder $recorder,
+        private readonly ProgressReader $reader,
     ) {}
 
     /** Accueil : configuration de la session. */
@@ -59,6 +61,11 @@ class ExerciseController extends Controller
     {
         $config = $request->config() + ['seed' => random_int(1, 2147483647)];
         $items = $this->characters->load($config['set_keys']);
+
+        // Connecté : poids de tirage figés au départ (rejeu déterministe, PLAN.md D15). Invité : poids égaux.
+        if (Auth::check()) {
+            $config['weights'] = $this->reader->weightsFor(Auth::user(), array_map(fn ($c) => $c->id, $items));
+        }
 
         try {
             $run = Run::start($config, $items);

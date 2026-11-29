@@ -15,7 +15,8 @@ use Random\Randomizer;
  * est recréée par rejeu : même graine + mêmes réponses = même état. Aucune dépendance HTTP ni base.
  *
  * Forme de l'état :
- * `['config' => ['set_keys' => list<string>, 'mode' => string, 'size' => 10|20|null, 'seed' => int],
+ * `['config' => ['set_keys' => list<string>, 'mode' => string, 'size' => 10|20|null, 'seed' => int,
+ *               'weights' => array<int, float> (optionnel : poids figés au départ, PLAN.md D15)],
  *   'steps' => list<['answers' => list<string>, 'finished' => bool]>]`
  */
 final class Run
@@ -135,7 +136,11 @@ final class Run
     private function replay(): void
     {
         $random = new Randomizer(new Mt19937((int) $this->config['seed']));
-        $picker = new QuestionPicker($this->characters, Mode::from($this->config['mode']), $random);
+        $weights = $this->config['weights'] ?? null;
+        $picker = new QuestionPicker(
+            $this->characters, Mode::from($this->config['mode']), $random,
+            weights: is_array($weights) ? $weights : null,
+        );
         $session = Session::start($picker, $this->config['size']);
 
         $last = count($this->steps) - 1;

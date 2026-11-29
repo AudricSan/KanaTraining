@@ -18,6 +18,7 @@
         <nav class="account" aria-label="Compte">
             @auth
                 <span class="account__name">{{ Auth::user()->name }}</span>
+                <a class="btn btn--secondary" href="{{ route('stats') }}">Statistiques</a>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="btn btn--secondary">Se déconnecter</button>

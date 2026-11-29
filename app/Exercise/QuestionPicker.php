@@ -2,6 +2,7 @@
 
 namespace App\Exercise;
 
+use App\Progress\Weighting;
 use InvalidArgumentException;
 use Random\Randomizer;
 
@@ -27,6 +28,7 @@ final class QuestionPicker
     /**
      * @param  list<CharacterItem>  $characters
      * @param  list<int|string>|null  $onlyIds  restreint le tirage à ces caractères (les distracteurs restent pris dans tout le set)
+     * @param  array<int|string, float>|null  $weights  poids de tirage par id (null = poids égaux ; id absent = `Weighting::UNSEEN`)
      *
      * @throws InvalidArgumentException aucun caractère actif à tirer
      * @throws NotEnoughChoicesException moins de 4 caractères actifs en mode à choix
@@ -37,6 +39,7 @@ final class QuestionPicker
         private readonly Randomizer $random,
         private readonly AnswerChecker $checker = new AnswerChecker,
         ?array $onlyIds = null,
+        private readonly ?array $weights = null,
     ) {
         $this->pool = array_values(array_filter($characters, fn (CharacterItem $c) => $c->active));
         $this->drawable = $onlyIds === null
@@ -61,7 +64,7 @@ final class QuestionPicker
      */
     public function restrictedTo(array $ids): self
     {
-        return new self($this->pool, $this->mode, $this->random, $this->checker, $ids);
+        return new self($this->pool, $this->mode, $this->random, $this->checker, $ids, $this->weights);
     }
 
     public function mode(): Mode
@@ -87,20 +90,35 @@ final class QuestionPicker
     }
 
     /**
-     * Point d'extension pour la pondération (jalon M5) : aujourd'hui poids égaux,
-     * donc simple permutation. Une pondération remplacera ce tirage.
+     * Un cycle : permutation uniforme sans poids ; avec poids, tirage pondéré sans remise
+     * (clé d'Efraimidis–Spirakis `u^(1/poids)`, ordre décroissant, PLAN.md D15).
      *
      * @return list<CharacterItem>
      */
     protected function newCycle(): array
     {
-        $cycle = $this->random->shuffleArray($this->drawable);
+        $cycle = $this->weights === null ? $this->random->shuffleArray($this->drawable) : $this->weightedCycle();
         // Évite d'enchaîner le même caractère à la jonction de deux cycles.
         if (count($cycle) > 1 && $this->last !== null && $cycle[0]->id === $this->last->id) {
             [$cycle[0], $cycle[count($cycle) - 1]] = [$cycle[count($cycle) - 1], $cycle[0]];
         }
 
         return $cycle;
+    }
+
+    /** @return list<CharacterItem> */
+    private function weightedCycle(): array
+    {
+        $keys = [];
+        foreach ($this->drawable as $i => $item) {
+            $weight = max((float) ($this->weights[$item->id] ?? Weighting::UNSEEN), 0.001);
+            // u dans ]0, 1] : évite log(0) ; clé = u^(1/poids), plus le poids est grand, plus la clé est proche de 1.
+            $u = 1 - $this->random->getFloat(0.0, 1.0);
+            $keys[$i] = $u ** (1 / $weight);
+        }
+        arsort($keys);
+
+        return array_map(fn (int $i) => $this->drawable[$i], array_keys($keys));
     }
 
     private function build(CharacterItem $item): Question
