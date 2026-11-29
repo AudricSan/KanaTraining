@@ -78,7 +78,16 @@
         @yield('content')
     </main>
     <footer class="site-footer">
-        <a href="{{ route('legal') }}">{{ __('Mentions légales') }}</a>
+        <nav class="site-footer__links" aria-label="{{ __('Informations') }}">
+            <a href="{{ route('legal') }}">{{ __('Mentions légales') }}</a>
+            <a href="{{ config('site.issues') }}" rel="noopener" target="_blank">{{ __('Signaler un problème') }}</a>
+            <a href="{{ config('site.repository') }}" rel="noopener" target="_blank">GitHub</a>
+            <a href="{{ config('site.author_site') }}" rel="noopener" target="_blank">audricrosier.be</a>
+        </nav>
+        <p class="site-footer__meta">
+            © {{ date('Y') }} KanaTraining · {{ __('Licence :license', ['license' => 'AGPL 3.0']) }}
+            · {{ __('Version :version', ['version' => config('site.version')]) }}
+        </p>
     </footer>
 </body>
 </html>

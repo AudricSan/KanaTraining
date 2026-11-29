@@ -166,5 +166,9 @@
     "Listes de kanji JLPT N5 à N1 : :author, :site, licence CC BY, récupérées via le dépôt JLPT_Vocabulary de Bluskyo (licence MIT).": "JLPT N5 to N1 kanji lists: :author, :site, CC BY licence, retrieved via Bluskyo's JLPT_Vocabulary repository (MIT licence).",
     "Police de caractères": "Typeface",
     "Noto Sans JP (Google / Adobe), licence :license, auto-hébergée : aucune requête vers un service de polices externe.": "Noto Sans JP (Google / Adobe), :license licence, self-hosted: no request to an external font service.",
-    "Relancer sur les erreurs": "Retry the mistakes"
+    "Relancer sur les erreurs": "Retry the mistakes",
+    "Informations": "Information",
+    "Signaler un problème": "Report a problem",
+    "Licence :license": ":license licence",
+    "Version :version": "Version :version"
 }

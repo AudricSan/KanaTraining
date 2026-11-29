@@ -246,17 +246,45 @@ code {
 }
 
 .site-footer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
     padding: var(--s5) var(--s4);
     border-top: 1px solid var(--border);
     text-align: center;
     font-size: var(--t-sm);
     color: var(--muted);
 
+    p {
+        margin: 0;
+    }
+
     a {
         display: inline-flex;
         align-items: center;
         min-height: var(--tap);
         color: var(--muted);
+    }
+}
+
+.site-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: var(--s4);
+}
+
+// Ordinateur : liens à gauche, copyright, licence et version à droite.
+@media (min-width: 48rem) {
+    .site-footer {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        text-align: left;
+    }
+
+    .site-footer__links {
+        justify-content: flex-start;
     }
 }
 
