@@ -2,7 +2,7 @@ name: Déploiement
 
 # Livraison par FTP vers l'hébergement mutualisé OVH (pas de SSH sur l'offre Perso).
 # Déclenché par un tag `vX.Y.Z`. Secrets à créer dans GitHub (Settings > Secrets) :
-# FTP_SERVER, FTP_USERNAME, FTP_PASSWORD, FTP_DIR (ex. /kana/).
+# FTP_URL (ex. ftp://login:motdepasse@ftp.clusterXXX.hosting.ovh.net/kana/).
 on:
   push:
     tags: ['v*']
@@ -69,30 +69,20 @@ jobs:
       - name: Build du front
         run: npm ci && npm run build
 
+      # lftp tente le chiffrement TLS et se rabat sur le FTP simple si le serveur le refuse.
+      # Un seul secret : FTP_URL = ftp://identifiant:motdepasse@hote/dossier/
+      # (caractères spéciaux du mot de passe en pourcent : @ = %40, : = %3A, / = %2F, # = %23).
       - name: Envoi par FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          server-dir: ${{ secrets.FTP_DIR }}
-          protocol: ftp
-          exclude: |
-            **/.git*
-            **/.git*/**
-            .env
-            .env.*
-            .claude/**
-            .legacy/**
-            .github/**
-            docs/**
-            tests/**
-            node_modules/**
-            resources/js/**
-            resources/scss/**
-            storage/logs/**
-            storage/app/backups/**
-            storage/framework/cache/**
-            storage/framework/sessions/**
-            storage/framework/views/**
-            public/hot
+        env:
+          FTP_URL: ${{ secrets.FTP_URL }}
+        run: |
+          sudo apt-get install -y -qq lftp
+          cat > ftp.lftp <<EOF
+          set ftp:ssl-allow yes
+          set ssl:verify-certificate no
+          set net:max-retries 3
+          set cmd:fail-exit yes
+          open "$FTP_URL"
+          mirror -R --verbose=1 --parallel=4             -x '(^|/)\.git[^/]*(/|$)' -x '(^|/)\.env[^/]*$'             -x '^(\.claude|\.legacy|\.github|docs|tests|node_modules)(/|$)'             -x '^resources/(js|scss)(/|$)'             -x '^storage/(logs|app/backups)(/|$)'             -x '^storage/framework/(cache|sessions|views)(/|$)'             -x '^(public/hot|ftp\.lftp)$' . .
+          EOF
+          lftp -f ftp.lftp
