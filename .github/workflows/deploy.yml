@@ -86,6 +86,18 @@ jobs:
           # 1) Application : tout sauf vendor/ (petit), renvoyé à chaque fois.
           mirror -R --verbose=1 --parallel=4 -x '(^|/)\.git[^/]*(/|$)' -x '(^|/)\.env[^/]*$' -x '^(\.claude|\.legacy|\.github|docs|tests|node_modules|vendor)(/|$)' -x '^resources/(js|scss)(/|$)' -x '^storage/(logs|app/backups)(/|$)' -x '^storage/framework/(cache|sessions|views)(/|$)' -x '^(public/hot|ftp\.lftp)$' . .
           # 2) vendor/ (9 000 fichiers) : comparé à la taille seulement, donc seuls les fichiers changés repartent.
-          mirror -R --verbose=1 --parallel=8 --ignore-time -x '(^|/)\.git[^/]*(/|$)' vendor vendor
+          mirror -R --verbose=1 --parallel=8 --ignore-time -x '(^|/)\.git[^/]*(/|$)' -x '^composer(/|$)' -x '^autoload\.php$' vendor vendor
+          # 3) Autoload de Composer : toujours renvoyé en entier. Ses fichiers gardent la même taille
+          #    d'un build à l'autre (seul le hachage change), la comparaison par taille les sauterait
+          #    et laisserait autoload_real.php et autoload_static.php de deux versions différentes.
+          mirror -R --verbose=1 vendor/composer vendor/composer
+          put -O vendor vendor/autoload.php
+          # 4) Dossiers d'exécution de Laravel : leur contenu n'est jamais envoyé, mais les dossiers
+          #    doivent exister (sinon « Please provide a valid cache path »). Sans effet s'ils existent déjà.
+          mkdir -p storage/framework/cache/data
+          mkdir -p storage/framework/sessions
+          mkdir -p storage/framework/views
+          mkdir -p storage/logs
+          mkdir -p bootstrap/cache
           EOF
           lftp -f ftp.lftp
