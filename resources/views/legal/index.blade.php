@@ -1,78 +1,93 @@
 @extends('layouts.app')
 
-@section('title', 'Mentions légales')
+@section('title', __('Mentions légales'))
+@section('page', 'narrow')
 
 @section('content')
-    @php($unknown = 'Information non communiquée')
-    <h1>Mentions légales</h1>
+    @php
+        // Valeurs de config/legal.php (LEGAL_*) : échappées avant d'entrer dans une phrase qui contient du HTML.
+        $unknown = __('Information non communiquée');
+        $email = $legal['contact']['email'];
+        $mailto = $email ? '<a href="mailto:'.e($email).'">'.e($email).'</a>' : null;
+        $link = fn (string $url, string $label) => '<a href="'.e($url).'" rel="noopener">'.e($label).'</a>';
+    @endphp
 
-    <section class="group">
-        <h2>Éditeur</h2>
-        <p>
-            {{ $legal['publisher']['name'] ?: $unknown }}<br>
-            {{ $legal['publisher']['address'] ?: $unknown }}
-        </p>
-    </section>
+    <article class="prose">
+        <h1>{{ __('Mentions légales') }}</h1>
 
-    <section class="group">
-        <h2>Hébergeur</h2>
-        <p>
-            {{ $legal['host']['name'] ?: $unknown }}<br>
-            {{ $legal['host']['address'] ?: $unknown }}
-        </p>
-    </section>
+        <section>
+            <h2>{{ __('Éditeur') }}</h2>
+            <p>
+                {{ $legal['publisher']['name'] ?: $unknown }}<br>
+                {{ $legal['publisher']['address'] ?: $unknown }}
+            </p>
+        </section>
 
-    <section class="group">
-        <h2>Contact</h2>
-        <p>
-            @if ($legal['contact']['email'])
-                <a href="mailto:{{ $legal['contact']['email'] }}">{{ $legal['contact']['email'] }}</a>
-            @else
-                {{ $unknown }}
-            @endif
-        </p>
-    </section>
+        <section>
+            <h2>{{ __('Hébergeur') }}</h2>
+            <p>
+                {{ $legal['host']['name'] ?: $unknown }}<br>
+                {{ $legal['host']['address'] ?: $unknown }}
+            </p>
+        </section>
 
-    <section class="group">
-        <h2>Données traitées</h2>
-        <ul>
-            <li>Connexion facultative via Google, Discord ou Twitch : nom, adresse e-mail et identifiant externe fournis par le service choisi.</li>
-            <li>Pour les comptes connectés : statistiques par caractère (réussites, tentatives, date de dernière réponse).</li>
-            <li>Stockage local du navigateur (<code>localStorage</code>) : progression de l'invité et thème clair ou sombre. Ces données restent sur ton appareil.</li>
-            <li>Cookie de session, nécessaire au fonctionnement du site.</li>
-        </ul>
-        <p>Le site ne contient ni publicité ni traceur tiers.</p>
-    </section>
+        <section>
+            <h2>{{ __('Contact') }}</h2>
+            <p>{!! $mailto ?? e($unknown) !!}</p>
+        </section>
 
-    <section class="group">
-        <h2>Durée de conservation</h2>
-        <p>
-            Les données d'un compte sont conservées tant que le compte existe, puis supprimées à ta demande.
-            Les sauvegardes de la base sont conservées 14 jours.
-        </p>
-    </section>
+        <section>
+            <h2>{{ __('Données traitées') }}</h2>
+            <ul>
+                <li>{{ __('Connexion facultative via Google, Discord ou Twitch : nom, adresse e-mail et identifiant externe fournis par le service choisi.') }}</li>
+                <li>{{ __('Pour les comptes connectés : statistiques par caractère (réussites, tentatives, date de dernière réponse) et sessions terminées.') }}</li>
+                <li>{!! __('Stockage local du navigateur (:storage) : progression de l\'invité, thème clair ou sombre et langue. Ces données restent sur ton appareil.', ['storage' => '<code>localStorage</code>']) !!}</li>
+                <li>{{ __('Cookies nécessaires au fonctionnement du site : session et choix de la langue.') }}</li>
+            </ul>
+            <p>{{ __('Le site ne contient ni publicité ni traceur tiers.') }}</p>
+        </section>
 
-    <section class="group">
-        <h2>Tes droits</h2>
-        <p>
-            Conformément au RGPD, tu disposes d'un droit d'accès, de rectification et d'effacement de tes données.
-            Pour l'exercer, écris à
-            @if ($legal['contact']['email'])
-                <a href="mailto:{{ $legal['contact']['email'] }}">{{ $legal['contact']['email'] }}</a>.
-            @else
-                l'éditeur du site.
-            @endif
-        </p>
-    </section>
+        <section>
+            <h2>{{ __('Durée de conservation') }}</h2>
+            <p>{{ __('Les données d\'un compte sont conservées tant que le compte existe, puis supprimées à ta demande. Les sauvegardes de la base sont conservées 14 jours.') }}</p>
+        </section>
 
-    <section class="group">
-        <h2>Licence du code</h2>
-        <p>
-            Le code source est publié sous licence
-            <a href="https://polyformproject.org/licenses/noncommercial/1.0.0/" rel="noopener">PolyForm Noncommercial 1.0.0</a> :
-            lisible par tous, usage commercial par des tiers interdit.
-        </p>
-    </section>
+        <section>
+            <h2>{{ __('Tes droits') }}</h2>
+            <p>
+                @if ($mailto)
+                    {!! __('Conformément au RGPD, tu disposes d\'un droit d\'accès, de rectification et d\'effacement de tes données. Pour l\'exercer, écris à :contact.', ['contact' => $mailto]) !!}
+                @else
+                    {{ __('Conformément au RGPD, tu disposes d\'un droit d\'accès, de rectification et d\'effacement de tes données. Pour l\'exercer, écris à l\'éditeur du site.') }}
+                @endif
+            </p>
+        </section>
 
-    <a class="btn btn--secondary" href="{{ route('home') }}">Retour à l'accueil</a>
+        <section>
+            <h2>{{ __('Licence du code') }}</h2>
+            <p>{!! __('Le code source est publié sous licence :license : lisible par tous, usage commercial par des tiers interdit.', ['license' => $link('https://polyformproject.org/licenses/noncommercial/1.0.0/', 'PolyForm Noncommercial 1.0.0')]) !!}</p>
+        </section>
+
+        <section>
+            <h2>{{ __('Données pédagogiques') }}</h2>
+            <ul>
+                <li>{!! __('Significations des kanji : KANJIDIC2, © Electronic Dictionary Research and Development Group, licence :license, :url ; les significations anglaises et françaises en sont dérivées.', [
+                    'license' => $link('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0'),
+                    'url' => $link('https://www.edrdg.org/wiki/index.php/KANJIDIC_Project', 'https://www.edrdg.org/wiki/index.php/KANJIDIC_Project'),
+                ]) !!}</li>
+                <li>{!! __('Lectures on et kun des kanji : KANJIDIC2 (même attribution et même licence), obtenues via :source.', ['source' => $link('https://kanjiapi.dev', 'kanjiapi.dev')]) !!}</li>
+                <li>{!! __('Listes de kanji JLPT N5 à N3 : :author, :site, licence CC BY, récupérées via le dépôt JLPT_Vocabulary de Bluskyo (licence MIT).', [
+                    'author' => e('Jonathan Waller'),
+                    'site' => $link('https://www.tanos.co.uk/jlpt/', 'tanos.co.uk'),
+                ]) !!}</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>{{ __('Police de caractères') }}</h2>
+            <p>{!! __('Noto Sans JP (Google / Adobe), licence :license, auto-hébergée : aucune requête vers un service de polices externe.', ['license' => $link('https://openfontlicense.org/', 'SIL Open Font License 1.1 (OFL 1.1)')]) !!}</p>
+        </section>
+
+        <a class="btn btn--secondary" href="{{ route('home') }}">{{ __('Retour à l\'accueil') }}</a>
+    </article>
 @endsection

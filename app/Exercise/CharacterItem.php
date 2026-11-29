@@ -8,7 +8,8 @@ use InvalidArgumentException;
  * Représentation simple d'un caractère pour le moteur (aucune dépendance à Eloquent).
  *
  * `readings` a la forme stockée en base : `['romaji' => [...]]` pour un kana,
- * `['on' => [...], 'kun' => [...]]` pour un kanji. `meanings` : significations françaises (kanji).
+ * `['on' => [...], 'kun' => [...]]` pour un kanji. `meanings` : significations d'un kanji dans une seule langue
+ * (celle de l'interface, avec repli : voir ExerciseCharacters).
  */
 final readonly class CharacterItem
 {

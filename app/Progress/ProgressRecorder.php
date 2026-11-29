@@ -42,7 +42,11 @@ class ProgressRecorder
         );
     }
 
-    /** Enregistre une session terminée écrite par le serveur. */
+    /**
+     * Enregistre une session terminée écrite par le serveur.
+     *
+     * @param  list<string>|null  $setKeys  clés des jeux de caractères de la session
+     */
     public function recordSession(
         User $user,
         Mode $mode,
@@ -51,10 +55,12 @@ class ProgressRecorder
         CarbonInterface $endedAt,
         int $answered,
         int $correct,
+        ?array $setKeys = null,
     ): ExerciseSession {
         return ExerciseSession::create([
             'user_id' => $user->id,
             'mode' => $mode->value,
+            'set_keys' => $setKeys,
             'size' => $size,
             'started_at' => $startedAt,
             'ended_at' => $endedAt,

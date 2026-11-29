@@ -112,3 +112,8 @@ Desktop.ini
 
 # Ancien code (référence locale uniquement, contient des secrets)
 /.legacy/
+
+# ==========================================
+# Mascottes : sources de travail (voir docs/PLAN.md, D25 et D26)
+# ==========================================
+/docs/brand/

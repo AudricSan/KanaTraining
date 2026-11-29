@@ -40,7 +40,7 @@ class DatabaseBackupTest extends TestCase
         ]);
         Character::create([
             'character_set_id' => $set->id, 'character' => '漢', 'readings' => ['romaji' => ['kan']],
-            'meanings' => ["l'homme \"sage\" 🎌"], 'active' => true, 'position' => 1,
+            'meanings' => ['fr' => ["l'homme \"sage\" 🎌"], 'en' => ['wise']], 'active' => true, 'position' => 1,
         ]);
     }
 

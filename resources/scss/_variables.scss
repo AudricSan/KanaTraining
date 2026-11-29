@@ -1,47 +1,85 @@
-// Thème : variables CSS. Défaut = préférence du système ; `data-theme` (posé par le script du <head>) l'emporte.
-// Contrastes visés AA (texte >= 4,5:1, éléments d'interface >= 3:1).
+// Identité visuelle « papier et encre » (maquettes de docs/maquettes, D19 à D22) : un seul accent vermillon.
+// Défaut = préférence du système ; `data-theme` (posé par public/theme-init.js avant le rendu) l'emporte.
+// Contrastes vérifiés AA : texte >= 4,5:1 (muted sur bg/surface/surface-2, accent-ink sur accent-soft,
+// ok/ko sur leur fond doux), éléments d'interface (border-strong) >= 3:1.
 
 @mixin light {
-    --bg: #f6f7f9;
-    --surface: #ffffff;
-    --text: #1b1f27;
-    --muted: #4b5563;
-    --border: #8b93a1;
-    --border-soft: #d5d9e0;
-    --primary: #1d4ed8;
-    --primary-text: #ffffff;
-    --ok-bg: #e3f5e8;
-    --ok-text: #0f5a26;
-    --ko-bg: #fde8e8;
-    --ko-text: #9b1c1c;
-    --focus: #b45309;
+    --bg: #f4efe4;
+    --surface: #fbf8f1;
+    --surface-2: #ece5d6;
+    --text: #1f1b16;
+    --muted: #655d51;
+    --border: #d9cfbb; // séparateurs discrets (non porteurs d'information)
+    --border-strong: #8a8170; // contours de champs et de boutons
+    --accent: #b83a24;
+    --accent-ink: #a8341f; // accent utilisé comme texte (liens, pastilles)
+    --accent-text: #ffffff; // texte posé sur l'accent
+    --accent-soft: #f3ddd6;
+    --ok: #1b6a47;
+    --ok-soft: #dcecdf;
+    --ko: #a1271b;
+    --ko-soft: #f6dcd6;
+    --focus: #1f4fd8;
+    --shadow: 0 1px 0 rgb(31 27 22 / 6%), 0 8px 24px -12px rgb(31 27 22 / 18%);
     color-scheme: light;
 }
 
 @mixin dark {
-    --bg: #12151b;
-    --surface: #1b2029;
-    --text: #eceff4;
-    --muted: #b4bcc9;
-    --border: #7d8798;
-    --border-soft: #333b49;
-    --primary: #7aa2ff;
-    --primary-text: #0b1220;
-    --ok-bg: #12301c;
-    --ok-text: #8ee2a6;
-    --ko-bg: #3b1616;
-    --ko-text: #ffb4b4;
-    --focus: #fbbf24;
+    --bg: #15130f;
+    --surface: #1e1b15;
+    --surface-2: #2a261d;
+    --text: #efe8da;
+    --muted: #a79e8d;
+    --border: #3b3529;
+    --border-strong: #8b8370; // >= 3:1 sur surface (la maquette #6f6757 n'atteignait que 2,4:1)
+    --accent: #ee6a50;
+    --accent-ink: #ee6a50;
+    --accent-text: #1a0e0a;
+    --accent-soft: #3a211b;
+    --ok: #6fcf9a;
+    --ok-soft: #1a2c22;
+    --ko: #ff8f80;
+    --ko-soft: #3a1f1b;
+    --focus: #8fb0ff;
+    --shadow: 0 1px 0 rgb(0 0 0 / 30%), 0 8px 24px -12px rgb(0 0 0 / 60%);
     color-scheme: dark;
 }
 
 :root {
     @include light;
 
-    --font-sans: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'YuGothic', 'Noto Sans JP', 'Meiryo',
-        system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    --radius: 0.75rem;
+    // Échelle d'espacement (pas de 4 px)
+    --s1: 0.25rem;
+    --s2: 0.5rem;
+    --s3: 0.75rem;
+    --s4: 1rem;
+    --s5: 1.5rem;
+    --s6: 2rem;
+    --s7: 3rem;
+    --s8: 4.5rem;
+
+    // Échelle typographique
+    --t-xs: 0.8125rem;
+    --t-sm: 0.9375rem;
+    --t-md: 1.0625rem;
+    --t-lg: 1.375rem;
+    --t-xl: 1.875rem;
+    --t-hero: clamp(5rem, 30vw, 9rem);
+
+    // Rayons et cible tactile
+    --radius: 0.875rem;
+    --radius-sm: 0.5rem;
     --tap: 2.75rem; // 44 px
+
+    // Noto Sans JP est auto-hébergée (voir _fonts.scss) ; les polices système prennent le relais pendant le chargement.
+    --sans: 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'YuGothic', 'Meiryo', system-ui,
+        -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-sans: var(--sans);
+
+    // Largeurs de page (choisies par les vues via la section « page »)
+    --w-page: 72rem;
+    --w-mid: 54rem; // récapitulatif à deux colonnes, statistiques
+    --w-narrow: 40rem;
 }
 
 @media (prefers-color-scheme: dark) {

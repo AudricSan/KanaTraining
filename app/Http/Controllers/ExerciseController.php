@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Exercise\HomeCatalog;
+use App\Exercise\Mode;
 use App\Exercise\NotEnoughChoicesException;
+use App\Exercise\Question;
 use App\Exercise\Run;
 use App\Http\Requests\StartExerciseRequest;
 use App\Models\CharacterSet;
 use App\Progress\ProgressReader;
 use App\Progress\ProgressRecorder;
 use App\Services\ExerciseCharacters;
+use App\Support\Japanese;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -23,6 +27,9 @@ use InvalidArgumentException;
  */
 class ExerciseController extends Controller
 {
+    /** Clé de traduction du message de session expirée (affiché sur l'accueil par `exercise/home`). */
+    public const EXPIRED = 'Ta session a expiré : choisis de nouveau tes caractères pour recommencer.';
+
     private const KEY = 'exercise';
 
     /** Étape => horodatage ISO du début de l'étape (pour tous les visiteurs). */
@@ -31,29 +38,34 @@ class ExerciseController extends Controller
     /** Liste des étapes déjà enregistrées comme session. */
     private const RECORDED = 'exercise_recorded';
 
-    private const EXPIRED = 'Ta session a expiré : choisis de nouveau tes caractères pour recommencer.';
-
     public function __construct(
         private readonly ExerciseCharacters $characters,
         private readonly ProgressRecorder $recorder,
         private readonly ProgressReader $reader,
     ) {}
 
-    /** Accueil : configuration de la session. */
+    /** Accueil : objectifs prêts à lancer, reprise (compte connecté) et personnalisation de la session. */
     public function home(): Response
     {
         $sets = CharacterSet::query()
             ->withCount(['characters as active_count' => fn ($q) => $q->where('active', true)])
             ->orderBy('position')
             ->get();
+        $catalog = new HomeCatalog($sets);
 
-        $groups = [
-            'Hiragana' => $sets->where('kind', 'kana')->where('script', 'hiragana'),
-            'Katakana' => $sets->where('kind', 'kana')->where('script', 'katakana'),
-            'Kanji JLPT' => $sets->where('kind', 'kanji'),
-        ];
+        $selected = old('set_keys', $catalog->defaultKeys());
 
-        return response()->view('exercise.home', ['groups' => array_filter($groups, fn ($g) => $g->isNotEmpty())]);
+        return response()->view('exercise.home', [
+            'goals' => $catalog->goals(),
+            'groups' => $catalog->groups(),
+            'resume' => $catalog->resume(Auth::user()),
+            'selected' => is_array($selected) ? array_map('strval', $selected) : [],
+            'mode' => Mode::tryFrom((string) old('mode', 'saisie'))?->value ?? 'saisie',
+            'size' => in_array((string) old('size', '10'), ['10', '20', 'libre'], true) ? (string) old('size', '10') : '10',
+            // Après une saisie renvoyée (erreur de validation), la personnalisation reste ouverte.
+            'customOpen' => old('set_keys') !== null || old('mode') !== null,
+            'hasSets' => $sets->isNotEmpty(),
+        ]);
     }
 
     /** Démarre une session. */
@@ -72,12 +84,12 @@ class ExerciseController extends Controller
         } catch (NotEnoughChoicesException) {
             $active = count(array_filter($items, fn ($c) => $c->active));
 
-            return back()->withInput()->withErrors(['set_keys' => sprintf(
-                'Ce mode demande au moins 4 caractères actifs ; les jeux choisis en contiennent %d. Ajoute un jeu ou choisis le mode « saisie ».',
-                $active
+            return back()->withInput()->withErrors(['set_keys' => __(
+                'Ce mode demande au moins 4 caractères actifs ; les jeux choisis en contiennent :count. Ajoute un jeu ou choisis le mode « saisie ».',
+                ['count' => $active]
             )]);
         } catch (InvalidArgumentException) {
-            return back()->withInput()->withErrors(['set_keys' => 'Les jeux choisis ne contiennent aucun caractère actif.']);
+            return back()->withInput()->withErrors(['set_keys' => __('Les jeux choisis ne contiennent aucun caractère actif.')]);
         }
 
         $this->save($run);
@@ -107,8 +119,11 @@ class ExerciseController extends Controller
             return redirect()->route('exercise.recap');
         }
 
+        $question = $run->session()->current();
+
         return response()->view('exercise.question', [
-            'question' => $run->session()->current(),
+            'question' => $question,
+            'romaji' => $this->isRomaji($question),
             'etape' => $run->stepIndex(),
             'rang' => $run->answered(),
             'size' => $run->session()->size(),
@@ -127,16 +142,18 @@ class ExerciseController extends Controller
         }
 
         $question = $run->session()->current();
+        $chosen = null;
         if ($question->mode->hasChoices()) {
             $choice = $request->input('choix');
             if (! is_string($choice) || ! ctype_digit($choice) || ! isset($question->choices[(int) $choice])) {
-                return redirect()->route('exercise.show')->withErrors(['reponse' => 'Choisis une des réponses proposées.']);
+                return redirect()->route('exercise.show')->withErrors(['reponse' => __('Choisis une des réponses proposées.')]);
             }
-            $response = $question->choices[(int) $choice];
+            $chosen = (int) $choice;
+            $response = $question->choices[$chosen];
         } else {
             $response = trim((string) $request->input('reponse', ''));
             if ($response === '') {
-                return redirect()->route('exercise.show')->withErrors(['reponse' => 'Saisis une réponse.']);
+                return redirect()->route('exercise.show')->withErrors(['reponse' => __('Écris une réponse avant de valider.')]);
             }
         }
 
@@ -154,6 +171,11 @@ class ExerciseController extends Controller
             'correct' => $result->correct,
             'expected' => $question->acceptedAnswers,
             'inverse' => $question->mode->value === 'inverse',
+            'mode' => $question->mode->value,
+            'choices' => $question->choices,
+            'correctChoice' => $question->correctChoice,
+            'chosen' => $chosen,
+            'romaji' => $this->isRomaji($question),
             // Pour le balisage invité (progression en localStorage) : identifiant d'événement unique.
             'characterId' => (int) $question->characterId,
             'rang' => $rank,
@@ -225,6 +247,16 @@ class ExerciseController extends Controller
         return redirect()->route('exercise.show');
     }
 
+    /** Vrai si les lectures de la question sont du romaji (question portant sur un kana) : sert à la balise `lang`. */
+    private function isRomaji(Question $question): bool
+    {
+        $kana = $question->mode === Mode::Inverse
+            ? ($question->choices[$question->correctChoice] ?? '')
+            : $question->prompt;
+
+        return Japanese::isKana($kana);
+    }
+
     /** Reconstruit le déroulement depuis la session Laravel ; null si absent ou corrompu. */
     private function run(): ?Run
     {
@@ -266,6 +298,8 @@ class ExerciseController extends Controller
             now(),
             $session->answeredCount(),
             $session->correctCount(),
+            // Seule l'étape 0 couvre les jeux choisis ; une relance sur les erreurs a une taille propre (reprise impossible).
+            $step === 0 ? $run->state()['config']['set_keys'] : null,
         );
         Session::put(self::RECORDED, [...$recorded, $step]);
     }
@@ -274,7 +308,7 @@ class ExerciseController extends Controller
     {
         Session::forget(self::KEY);
 
-        return redirect()->route('home')->withErrors(['session' => self::EXPIRED]);
+        return redirect()->route('home')->withErrors(['session' => __(self::EXPIRED)]);
     }
 
     /** Vrai si le formulaire ne correspond plus à l'étape (et au rang) courants. */

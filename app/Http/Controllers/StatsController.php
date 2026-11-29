@@ -15,7 +15,7 @@ class StatsController extends Controller
     public function index(): Response|RedirectResponse
     {
         if (! Auth::check()) {
-            return redirect()->route('home')->with('error', 'Connecte-toi pour voir tes statistiques par caractère.');
+            return redirect()->route('home')->with('error', __('Connecte-toi pour voir tes statistiques par caractère.'));
         }
 
         return response()->view('stats.index', ['stats' => $this->reader->overview(Auth::user())]);

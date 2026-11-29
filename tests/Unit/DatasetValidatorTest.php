@@ -19,7 +19,7 @@ class DatasetValidatorTest extends TestCase
 
     private function validKanji(string $char = '日'): array
     {
-        return ['character' => $char, 'on' => ['ニチ'], 'kun' => ['ひ', '-び'], 'meanings_fr' => ['jour']];
+        return ['character' => $char, 'on' => ['ニチ'], 'kun' => ['ひ', '-び']];
     }
 
     private function validKana(): string
@@ -41,12 +41,52 @@ class DatasetValidatorTest extends TestCase
 
     public function test_les_vrais_fichiers_sont_conformes(): void
     {
+        $meanings = [];
+        foreach (glob(__DIR__.'/../../database/data/meanings/*.json') as $file) {
+            $meanings[basename($file, '.json')] = file_get_contents($file);
+        }
+        $this->assertArrayHasKey('fr', $meanings);
+        $this->assertArrayHasKey('en', $meanings);
+
         $errors = (new DatasetValidator)->validate(
             file_get_contents(__DIR__.'/../../database/data/kana.json'),
             file_get_contents(__DIR__.'/../../database/data/kanji.json'),
+            meanings: $meanings,
         );
 
         $this->assertSame([], $errors);
+    }
+
+    /** @param  array<string, string>  $meanings */
+    private function validateMeanings(array $meanings): array
+    {
+        return (new DatasetValidator)->validate($this->validKana(), $this->kanji([$this->validKanji()]), [], $meanings);
+    }
+
+    public function test_significations_valides_avec_langue_partielle(): void
+    {
+        $this->assertSame([], $this->validateMeanings(['fr' => '{"日":["jour"]}', 'en' => '{}']));
+    }
+
+    public function test_significations_cle_hors_jeu_rejetee(): void
+    {
+        $errors = $this->validateMeanings(['fr' => '{"日":["jour"]}', 'en' => '{"月":["moon"]}']);
+
+        $this->assertErrorContains($errors, 'meanings/en.json : « 月 » ne fait pas partie du jeu');
+    }
+
+    public function test_significations_langue_de_repli_doit_etre_complete(): void
+    {
+        $this->assertErrorContains($this->validateMeanings(['fr' => '{}']), 'signification manquante pour « 日 »');
+        $this->assertErrorContains($this->validateMeanings(['en' => '{"日":["day"]}']), 'langue de repli absent');
+    }
+
+    public function test_significations_json_et_valeurs_invalides(): void
+    {
+        $this->assertErrorContains($this->validateMeanings(['fr' => '{"日":["jour"]}', 'en' => '{pas du json']), 'JSON invalide');
+        $this->assertErrorContains($this->validateMeanings(['fr' => '{"日":["jour"]}', 'en' => '["day"]']), 'objet');
+        $this->assertErrorContains($this->validateMeanings(['fr' => '{"日":[]}']), 'ne doit pas être vide');
+        $this->assertErrorContains($this->validateMeanings(['fr' => '{"日":["jour"]}', 'EN' => '{}']), 'code de langue invalide');
     }
 
     public function test_petit_jeu_valide(): void
@@ -115,18 +155,17 @@ class DatasetValidatorTest extends TestCase
 
     public function test_kanji_lectures_et_significations_invalides(): void
     {
-        $bad = ['character' => '月', 'on' => ['つき'], 'kun' => ['ツキ'], 'meanings_fr' => ['']];
+        $bad = ['character' => '月', 'on' => ['つき'], 'kun' => ['ツキ']];
 
         $errors = $this->validate($this->validKana(), $this->kanji([$bad]));
 
         $this->assertErrorContains($errors, 'non katakana');
         $this->assertErrorContains($errors, 'non hiragana');
-        $this->assertErrorContains($errors, 'meanings_fr');
     }
 
     public function test_kanji_sans_aucune_lecture(): void
     {
-        $bad = ['character' => '月', 'on' => [], 'kun' => [], 'meanings_fr' => ['lune']];
+        $bad = ['character' => '月', 'on' => [], 'kun' => []];
 
         $this->assertErrorContains($this->validate($this->validKana(), $this->kanji([$bad])), 'au moins une lecture');
     }

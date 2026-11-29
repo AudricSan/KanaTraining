@@ -11,12 +11,18 @@ use Illuminate\Support\Facades\DB;
  */
 final class CharacterImporter
 {
+    /** @var array<string, array<string, list<string>>> */
+    private array $meanings = [];
+
     /**
      * @param  list<array<string, mixed>>  $kanaSets
      * @param  list<array<string, mixed>>  $kanjiSets
+     * @param  array<string, array<string, list<string>>>  $meanings  langue => [caractère => significations]
      */
-    public function import(array $kanaSets, array $kanjiSets, bool $fresh = false): void
+    public function import(array $kanaSets, array $kanjiSets, bool $fresh = false, array $meanings = []): void
     {
+        $this->meanings = $meanings;
+
         DB::transaction(function () use ($kanaSets, $kanjiSets, $fresh) {
             if ($fresh) {
                 Character::query()->delete();
@@ -31,6 +37,19 @@ final class CharacterImporter
                 $this->importSet($set, 'kanji', ++$position);
             }
         });
+    }
+
+    /** Significations d'un kanji sous la forme `{"fr":[...],"en":[...]}` (les langues sans traduction sont omises). */
+    private function encodeMeanings(string $char): string
+    {
+        $byLang = [];
+        foreach ($this->meanings as $lang => $table) {
+            if (isset($table[$char]) && $table[$char] !== []) {
+                $byLang[$lang] = array_values($table[$char]);
+            }
+        }
+
+        return json_encode((object) $byLang, JSON_UNESCAPED_UNICODE);
     }
 
     /** @param  array<string, mixed>  $set */
@@ -54,7 +73,7 @@ final class CharacterImporter
                     $kind === 'kana' ? ['romaji' => $c['romaji']] : ['on' => $c['on'], 'kun' => $c['kun']],
                     JSON_UNESCAPED_UNICODE
                 ),
-                'meanings' => $kind === 'kanji' ? json_encode($c['meanings_fr'], JSON_UNESCAPED_UNICODE) : null,
+                'meanings' => $kind === 'kanji' ? $this->encodeMeanings($c['character']) : null,
                 'active' => $c['active'] ?? true,
                 'position' => $i + 1,
                 'created_at' => $now,

@@ -1,0 +1,485 @@
+// Écran d'exercice (question et retour sur place), d'après docs/maquettes (D22) : une colonne centrée,
+// tout dans le champ de vision. Les couleurs ne sont jamais seules : icône et texte masqué les accompagnent.
+
+.muted {
+    color: var(--muted);
+}
+
+.run {
+    display: grid;
+    gap: var(--s5);
+    margin-top: var(--s4);
+    min-width: 0;
+}
+
+// Progression : titre (h1), « Terminer » en session libre, barre en session à taille fixe.
+.run__top {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: var(--s3);
+
+    h1 {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--s3);
+        margin: 0;
+        font-size: var(--t-sm);
+        font-weight: 500;
+        color: var(--muted);
+
+        strong {
+            color: var(--text);
+            font-size: var(--t-md);
+        }
+
+        .badge {
+            margin-left: 0;
+            color: var(--accent-ink);
+        }
+    }
+
+    .meter {
+        grid-column: 1 / -1;
+    }
+
+    .run__end {
+        margin: 0;
+    }
+}
+
+.btn--sm {
+    min-height: var(--tap);
+    padding: 0 var(--s3);
+    border-color: transparent;
+    background: transparent;
+    color: var(--muted);
+    font-size: var(--t-sm);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+
+    &:hover {
+        border-color: var(--border-strong);
+        color: var(--text);
+    }
+}
+
+// Barre de progression native (<progress>) : aucun style en ligne.
+.meter {
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 0.5rem;
+    border: 0;
+    border-radius: 99px;
+    background: var(--surface-2);
+    color: var(--accent);
+    overflow: hidden;
+
+    &::-webkit-progress-bar {
+        background: var(--surface-2);
+    }
+
+    &::-webkit-progress-value {
+        background: var(--accent);
+        border-radius: 99px;
+    }
+
+    &::-moz-progress-bar {
+        background: var(--accent);
+        border-radius: 99px;
+    }
+}
+
+// Caractère dans un cadre à quadrillage de calligraphie.
+.glyph {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1 / 0.78;
+    max-height: 20rem;
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+
+    &::before,
+    &::after {
+        content: '';
+        position: absolute;
+        background: repeating-linear-gradient(var(--dir, 90deg), var(--border-strong) 0 0.5rem, transparent 0.5rem 0.9rem);
+        opacity: 0.4;
+    }
+
+    &::before {
+        --dir: 90deg;
+        left: 8%;
+        right: 8%;
+        top: 50%;
+        height: 1px;
+    }
+
+    &::after {
+        --dir: 180deg;
+        top: 8%;
+        bottom: 8%;
+        left: 50%;
+        width: 1px;
+    }
+
+    &--ok {
+        border-color: var(--ok);
+        box-shadow: 0 0 0 1px var(--ok), var(--shadow);
+    }
+
+    &--ko {
+        border-color: var(--ko);
+        box-shadow: 0 0 0 1px var(--ko), var(--shadow);
+    }
+}
+
+.glyph__c {
+    position: relative;
+    z-index: 1;
+    max-width: 100%;
+    margin: 0;
+    padding-inline: var(--s3);
+    font: 700 var(--t-hero) / 1 var(--sans);
+    text-align: center;
+
+    &--text {
+        font-size: clamp(3rem, 18vw, 5.5rem);
+        letter-spacing: 0.02em;
+        overflow-wrap: anywhere;
+    }
+
+    // Signification longue (mode inverse sur un kanji) : taille réduite pour rester dans le cadre.
+    &--long {
+        font-size: clamp(1.75rem, 8vw, 2.75rem);
+        line-height: 1.25;
+    }
+}
+
+.answer {
+    display: grid;
+    gap: var(--s3);
+    min-width: 0;
+    margin: 0;
+
+    .field-label {
+        margin: 0;
+        font-size: var(--t-sm);
+        font-weight: 500;
+    }
+
+    .input {
+        width: 100%;
+        min-height: 3.5rem;
+        margin: 0;
+        padding: 0 var(--s4);
+        font-size: 1.25rem; // >= 16 px : pas de zoom automatique sur iOS
+        font-weight: 500;
+
+        &:focus {
+            outline: none;
+            border-color: var(--focus);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 30%, transparent);
+        }
+
+        &[aria-invalid='true'] {
+            border-color: var(--ko);
+            background: var(--ko-soft);
+        }
+    }
+
+    .hint {
+        margin: 0;
+        font-size: var(--t-xs);
+    }
+}
+
+.field-error {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    margin: 0;
+    color: var(--ko);
+    font-size: var(--t-sm);
+    font-weight: 500;
+
+    svg {
+        flex: none;
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+}
+
+// Choix : 2 x 2 sur mobile (une colonne pour les choix longs), une rangée de 4 à l'ordinateur.
+.choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s3);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend {
+        grid-column: 1 / -1;
+        padding: 0 0 var(--s2);
+        font-size: var(--t-sm);
+        font-weight: 500;
+    }
+
+    &--long {
+        grid-template-columns: 1fr;
+    }
+}
+
+.choice {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: 4.5rem;
+    padding: var(--s4) var(--s3) var(--s3);
+    border: 2px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font: 700 1.5rem / 1.2 var(--sans);
+    text-align: center;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    cursor: pointer;
+
+    &:hover {
+        border-color: var(--accent);
+    }
+
+    .key {
+        position: absolute;
+        top: 0.4rem;
+        left: 0.55rem;
+        padding: 0.15rem 0.4rem;
+        border: 1px solid var(--border);
+        border-radius: 0.3rem;
+        font: 500 var(--t-xs) / 1 var(--sans);
+        color: var(--muted);
+    }
+
+    &--glyph {
+        min-height: 5.5rem;
+        font-size: 2.25rem;
+        line-height: 1;
+    }
+
+    // Retour sur place : choix désactivés (div), jamais cliquables.
+    &[aria-disabled='true'] {
+        cursor: default;
+
+        &:hover {
+            border-color: var(--border-strong);
+        }
+    }
+
+    &--ok,
+    &--ok:hover {
+        border-color: var(--ok);
+        background: var(--ok-soft);
+    }
+
+    &--ko,
+    &--ko:hover {
+        border-color: var(--ko);
+        background: var(--ko-soft);
+    }
+
+    &--dim {
+        opacity: 0.65;
+    }
+}
+
+.mark {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.5rem;
+    display: inline-flex;
+
+    &--ok {
+        color: var(--ok);
+    }
+
+    &--ko {
+        color: var(--ko);
+    }
+}
+
+.mark__i {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+// Retour en saisie : la réponse tapée reste dans le champ, la correction juste dessous.
+.input-result {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    min-height: 3.5rem;
+    padding: var(--s2) var(--s4);
+    border: 2px solid;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    font: 500 1.25rem / 1.3 var(--sans);
+
+    .mark__i {
+        width: 1.75rem;
+        height: 1.75rem;
+    }
+
+    &__v {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    &--ok {
+        border-color: var(--ok);
+        background: var(--ok-soft);
+
+        .mark__i {
+            color: var(--ok);
+        }
+    }
+
+    &--ko {
+        border-color: var(--ko);
+        background: var(--ko-soft);
+
+        .mark__i {
+            color: var(--ko);
+        }
+
+        .input-result__v {
+            text-decoration: line-through;
+            text-decoration-thickness: 2px;
+            text-decoration-color: var(--ko);
+        }
+    }
+}
+
+.correction {
+    display: grid;
+    gap: var(--s1);
+    margin: 0;
+    padding: var(--s3) var(--s4);
+    border: 2px dashed var(--ok);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+
+    &__l {
+        color: var(--muted);
+        font-size: var(--t-xs);
+        font-weight: 500;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    &__v {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--s2);
+        color: var(--ok);
+        font-size: 1.25rem;
+        overflow-wrap: anywhere;
+
+        .mark__i {
+            width: 1.5rem;
+            height: 1.5rem;
+        }
+
+        .muted {
+            font-size: var(--t-sm);
+        }
+    }
+}
+
+// Indication « Entrée » : inutile sur écran tactile.
+.kbd {
+    margin-left: var(--s2);
+    padding: 0.3rem 0.5rem;
+    border: 1px solid currentcolor;
+    border-radius: 0.3rem;
+    font: 500 var(--t-xs) / 1 var(--sans);
+    opacity: 0.75;
+}
+
+@media (hover: none) {
+    .kbd {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .choice {
+        transition: border-color 0.15s, background-color 0.15s;
+    }
+}
+
+@media (min-width: 30rem) {
+    .choices--long {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (min-width: 48rem) {
+    .run {
+        max-width: var(--w-narrow);
+        margin: clamp(var(--s5), 7vh, var(--s7)) auto 0;
+    }
+
+    .glyph {
+        aspect-ratio: auto;
+        height: clamp(13rem, 30vh, 18rem);
+        max-height: none;
+    }
+
+    .glyph__c {
+        font-size: 7.5rem;
+
+        &--text {
+            font-size: 4.5rem;
+        }
+
+        &--long {
+            font-size: 2.75rem;
+        }
+    }
+
+    .choices {
+        grid-template-columns: repeat(4, 1fr);
+
+        &--long {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+
+    .choice {
+        min-height: 5rem;
+
+        &--glyph {
+            min-height: 6rem;
+        }
+    }
+}
+
+@media (max-width: 22.5rem) {
+    .choice {
+        font-size: 1.25rem;
+    }
+}

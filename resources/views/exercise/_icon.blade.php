@@ -1,0 +1,2 @@
+{{-- Pastille ✓ (juste) ou ✗ (faux) : l'icône ne porte jamais seule l'information, un texte masqué l'accompagne. --}}
+<svg class="mark__i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/>@if ($ok)<path d="m8 12.5 2.8 2.8L16 9.5"/>@else<path d="m9 9 6 6M15 9l-6 6"/>@endif</svg>

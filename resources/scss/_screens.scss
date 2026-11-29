@@ -1,0 +1,325 @@
+// Récapitulatif, statistiques, mentions légales, pages d'erreur et notes (M7 étape 5), d'après docs/maquettes.
+// Jamais la couleur seule : icône, texte et pourcentage écrits accompagnent les couleurs ok/ko.
+
+.h2-note {
+    font-size: var(--t-sm);
+    font-weight: 400;
+}
+
+.lead--flush {
+    margin-top: 0;
+}
+
+.stack--loose {
+    gap: var(--s5);
+}
+
+// Tableau à défilement horizontal accessible : le conteneur est focusable (tabindex), nommé (role + aria-label).
+.table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+
+    &:focus-visible {
+        outline-offset: 2px;
+    }
+}
+
+.table {
+    width: 100%;
+    min-width: 22rem;
+    border-collapse: collapse;
+    font-size: var(--t-sm);
+
+    th,
+    td {
+        padding: var(--s3) var(--s4);
+        border-bottom: 1px solid var(--border);
+        text-align: left;
+        overflow-wrap: anywhere;
+    }
+
+    tr:last-child > * {
+        border-bottom: 0;
+    }
+
+    thead th {
+        background: var(--surface-2);
+        color: var(--muted);
+        font-size: var(--t-xs);
+        font-weight: 500;
+    }
+
+    tbody th {
+        font-weight: 400;
+    }
+
+    .c {
+        font-size: 1.5rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    .num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+}
+
+// Récapitulatif : une colonne sur mobile ; à l'ordinateur, score et actions à gauche, erreurs à droite.
+.recap {
+    display: grid;
+    gap: var(--s5);
+    margin-top: var(--s4);
+
+    h1 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s3);
+        margin: 0;
+    }
+
+    .badge {
+        margin-left: 0;
+    }
+}
+
+.recap__side {
+    display: grid;
+    gap: var(--s4);
+    align-content: start;
+
+    .alert,
+    form {
+        margin: 0;
+    }
+}
+
+.score {
+    display: grid;
+    gap: var(--s3);
+    justify-items: center;
+    margin: 0;
+    padding: var(--s5) var(--s4);
+    text-align: center;
+
+    .meter {
+        width: min(100%, 18rem);
+        height: 0.625rem;
+    }
+}
+
+.score__value {
+    font-size: 4rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.score__pct {
+    color: var(--muted);
+    font-size: var(--t-md);
+}
+
+.actions {
+    display: grid;
+    gap: var(--s3);
+}
+
+// Statistiques
+.tiles-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s3);
+}
+
+.stat {
+    margin: 0;
+    padding: var(--s4);
+
+    b {
+        display: block;
+        font-size: var(--t-xl);
+        font-variant-numeric: tabular-nums;
+        line-height: 1.1;
+    }
+
+    span {
+        color: var(--muted);
+        font-size: var(--t-xs);
+    }
+}
+
+.rate {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--s2);
+
+    .meter {
+        width: 4rem;
+        height: 0.4rem;
+    }
+
+    &--low .meter {
+        color: var(--ko);
+
+        &::-webkit-progress-value {
+            background: var(--ko);
+        }
+
+        &::-moz-progress-bar {
+            background: var(--ko);
+        }
+    }
+
+    &--high .meter {
+        color: var(--ok);
+
+        &::-webkit-progress-value {
+            background: var(--ok);
+        }
+
+        &::-moz-progress-bar {
+            background: var(--ok);
+        }
+    }
+}
+
+.last {
+    display: inline-block;
+    margin-right: var(--s2);
+    font-weight: 600;
+
+    &--ok {
+        color: var(--ok);
+    }
+
+    &--ko {
+        color: var(--ko);
+    }
+}
+
+// Mentions légales : texte courant lisible (longueur de ligne limitée).
+.prose {
+    display: grid;
+    gap: var(--s4);
+    max-width: 42rem;
+    margin-top: var(--s4);
+
+    h1 {
+        margin: 0;
+    }
+
+    h2 {
+        margin: var(--s4) 0 var(--s2);
+        font-size: var(--t-lg);
+    }
+
+    p,
+    ul {
+        margin: 0;
+    }
+
+    ul {
+        padding-left: var(--s5);
+    }
+
+    li + li {
+        margin-top: var(--s2);
+    }
+
+    a {
+        color: var(--accent-ink);
+        overflow-wrap: anywhere;
+    }
+
+    .btn {
+        justify-self: start;
+        color: var(--text);
+    }
+}
+
+// Note (session expirée, traitement en cours) : texte et action sur une ligne, à la ligne si l'espace manque.
+.note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s4);
+    margin: var(--s4) 0 0;
+
+    > div {
+        flex: 1;
+        min-width: 12rem;
+    }
+
+    p {
+        margin: var(--s1) 0 0;
+    }
+}
+
+// Pages d'erreur
+.err {
+    display: grid;
+    gap: var(--s3);
+    justify-items: center;
+    padding-top: var(--s6);
+    text-align: center;
+
+    h1,
+    .lead {
+        margin: 0;
+    }
+}
+
+.err__code {
+    margin: 0;
+    padding: 0.35rem 0.8rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 99px;
+    color: var(--muted);
+    font-size: var(--t-xs);
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    line-height: 1;
+}
+
+.err__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--s3);
+    margin-top: var(--s3);
+}
+
+@media (min-width: 48rem) {
+    .recap:not(.recap--perfect) {
+        grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+        align-items: start;
+        gap: var(--s6);
+    }
+
+    .recap:not(.recap--perfect) .recap__side {
+        position: sticky;
+        top: 5.5rem;
+    }
+}
+
+@media (max-width: 47.99rem) {
+    .rate .meter {
+        display: none;
+    }
+}
+
+@media (max-width: 22.5rem) {
+    .tiles-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .score__value {
+        font-size: 3rem;
+    }
+}

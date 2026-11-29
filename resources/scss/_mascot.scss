@@ -1,0 +1,47 @@
+// Mascottes décoratives (PLAN.md D25, D26), d'après docs/maquettes/maquette.css.
+// La largeur suit la hauteur : les attributs width/height de l'image réservent la place avant son chargement.
+
+.mascot {
+    display: block;
+    flex: none;
+    width: auto;
+    height: 7rem;
+    user-select: none;
+}
+
+.mascot--hero {
+    height: 6.5rem;
+}
+
+.mascot--score {
+    height: 7rem;
+    margin: calc(var(--s2) * -1) auto 0;
+}
+
+.mascot--empty {
+    height: 9rem;
+}
+
+.mascot--note {
+    height: 5rem;
+}
+
+.mascot--err {
+    height: 13rem;
+}
+
+@media (min-width: 48rem) {
+    .mascot--hero {
+        height: 10rem;
+    }
+
+    .mascot--err {
+        height: 17rem;
+    }
+}
+
+@media (max-width: 22.5rem) {
+    .mascot--hero {
+        height: 5rem;
+    }
+}

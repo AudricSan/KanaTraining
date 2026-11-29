@@ -39,11 +39,22 @@ class CharacterImportTest extends TestCase
 
         $kanji = Character::where('character', '日')->firstOrFail();
         $this->assertContains('ニチ', $kanji->readings['on']);
-        $this->assertNotEmpty($kanji->meanings);
+        $this->assertSame(['jour', 'soleil'], $kanji->meanings['fr']);
+        $this->assertContains('sun', $kanji->meanings['en']);
 
         $kana = Character::where('character', 'あ')->firstOrFail();
         $this->assertSame(['a'], $kana->readings['romaji']);
         $this->assertNull($kana->meanings);
+    }
+
+    public function test_import_stocke_les_deux_langues_pour_chaque_kanji(): void
+    {
+        $this->artisan('characters:import')->assertExitCode(0);
+
+        foreach (Character::whereHas('characterSet', fn ($q) => $q->where('kind', 'kanji'))->get() as $kanji) {
+            $this->assertNotEmpty($kanji->meanings['fr'] ?? [], "fr manquant pour {$kanji->character}");
+            $this->assertNotEmpty($kanji->meanings['en'] ?? [], "en manquant pour {$kanji->character}");
+        }
     }
 
     public function test_import_est_idempotent(): void

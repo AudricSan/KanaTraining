@@ -30,7 +30,7 @@ class SocialLoginController extends Controller
             }
             $socialUser = Socialite::driver($provider)->user();
         } catch (InvalidStateException|ClientException) {
-            return redirect()->route('home')->with('error', 'Connexion annulée ou refusée.');
+            return redirect()->route('home')->with('error', __('Connexion annulée ou refusée.'));
         }
 
         Auth::login($resolver->resolve($provider, $socialUser), true);

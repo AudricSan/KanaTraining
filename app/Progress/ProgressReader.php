@@ -2,6 +2,8 @@
 
 namespace App\Progress;
 
+use App\Exercise\HomeCatalog;
+use App\Models\CharacterSet;
 use App\Models\CharacterStat;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -47,7 +49,7 @@ class ProgressReader
      */
     public function overview(User $user): array
     {
-        $sets = DB::table('character_sets')->orderBy('position')->get(['id', 'key', 'label']);
+        $sets = CharacterSet::query()->orderBy('position')->get();
         $active = DB::table('characters')->where('active', true)
             ->selectRaw('character_set_id, count(*) as total')->groupBy('character_set_id')
             ->pluck('total', 'character_set_id');
@@ -93,7 +95,7 @@ class ProgressReader
             $totalSuccesses += $rows->sum('successes');
             $result[] = [
                 'key' => $set->key,
-                'label' => $set->label,
+                'label' => HomeCatalog::setLabel($set),
                 'unseen' => max(0, (int) ($active[$set->id] ?? 0) - $rows->count()),
                 'rows' => $rows->map(fn (array $r) => array_diff_key($r, ['position' => 1]))->all(),
             ];

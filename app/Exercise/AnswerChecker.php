@@ -34,7 +34,8 @@ final class AnswerChecker
     }
 
     /**
-     * Réponses acceptées en saisie : lectures, plus significations françaises pour un kanji.
+     * Réponses acceptées en saisie : lectures, plus significations d'un kanji dans la langue courante seulement
+     * (celle des `meanings` de l'élément, déjà résolue avec repli).
      *
      * @return list<string>
      */

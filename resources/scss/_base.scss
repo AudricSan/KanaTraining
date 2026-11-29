@@ -8,33 +8,40 @@ html {
     -webkit-text-size-adjust: 100%;
 }
 
+// Pied de page collé en bas : le corps est une colonne qui occupe au moins la hauteur de la fenêtre.
 body {
+    display: flex;
+    flex-direction: column;
     margin: 0;
-    min-height: 100vh;
+    min-height: 100vh; // repli pour les navigateurs sans dvh
+    min-height: 100dvh;
     background: var(--bg);
     color: var(--text);
-    font-family: var(--font-sans);
-    font-size: 1rem;
-    line-height: 1.5;
+    font-family: var(--sans);
+    font-size: var(--t-md);
+    line-height: 1.6;
 }
 
 h1 {
-    font-size: 1.5rem;
+    font-size: var(--t-xl);
     line-height: 1.25;
-    margin: 0 0 1rem;
+    letter-spacing: -0.01em;
+    margin: 0 0 var(--s4);
 }
 
 h2 {
-    font-size: 1.125rem;
-    margin: 1rem 0 0.5rem;
+    font-size: var(--t-lg);
+    line-height: 1.25;
+    margin: var(--s4) 0 var(--s2);
 }
 
 p {
-    margin: 0 0 1rem;
+    margin: 0 0 var(--s4);
 }
 
 a {
-    color: var(--primary);
+    color: var(--accent-ink);
+    text-underline-offset: 0.2em;
 }
 
 code {
@@ -44,96 +51,218 @@ code {
 :focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
+    border-radius: 4px;
 }
 
 [tabindex='-1']:focus {
     outline: none;
 }
 
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
 .skip-link {
     position: absolute;
-    left: 0.5rem;
+    left: var(--s4);
     top: -4rem;
     z-index: 10;
-    padding: 0.75rem 1rem;
-    background: var(--surface);
-    color: var(--text);
-    border-radius: var(--radius);
+    padding: var(--s2) var(--s4);
+    background: var(--text);
+    color: var(--bg);
+    border-radius: var(--radius-sm);
 
     &:focus {
-        top: 0.5rem;
+        top: var(--s2);
     }
 }
 
+// En-tête
 .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+}
+
+.site-header__in {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.5rem 1rem;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border-soft);
+    gap: var(--s2) var(--s3);
+    max-width: var(--w-page);
+    margin: 0 auto;
+    padding: var(--s2) var(--s4);
 }
 
 .brand {
     display: inline-flex;
     align-items: center;
+    gap: var(--s3);
     min-height: var(--tap);
+    margin-right: auto;
     color: var(--text);
     font-weight: 700;
     text-decoration: none;
+
+    svg {
+        flex: none;
+        width: 2rem;
+        height: 2rem;
+    }
 }
 
-.container {
-    width: 100%;
-    max-width: 40rem;
-    margin: 0 auto;
-    padding: 1rem;
-}
-
-.stack {
+.nav {
     display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    margin-top: 1rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
 
     form {
         margin: 0;
     }
 }
 
-.account {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    margin-left: auto;
+.menu {
+    position: relative;
+
+    > summary {
+        list-style: none;
+        cursor: pointer;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+}
+
+.menu__panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + var(--s2));
+    z-index: 6;
+    display: grid;
+    gap: var(--s1);
+    min-width: 15rem;
+    padding: var(--s2);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
 
     form {
         margin: 0;
     }
 
     .btn {
-        font-size: 0.875rem;
+        justify-content: flex-start;
+        width: 100%;
+        border-color: transparent;
+
+        &:hover {
+            background: var(--surface-2);
+        }
     }
 }
 
-.account__name {
-    font-weight: 600;
+.menu__title {
+    margin: 0;
+    padding: var(--s2) var(--s3);
+    font-size: var(--t-xs);
+    color: var(--muted);
+}
+
+.avatar {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-size: var(--t-xs);
+    font-weight: 700;
+}
+
+// Icône du thème : lune en clair, soleil en sombre (suit le thème effectif, avec ou sans JavaScript).
+.theme-sun {
+    display: none;
+}
+
+:root[data-theme='dark'] {
+    .theme-sun {
+        display: block;
+    }
+
+    .theme-moon {
+        display: none;
+    }
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+        .theme-sun {
+            display: block;
+        }
+
+        .theme-moon {
+            display: none;
+        }
+    }
+}
+
+// Page : largeur adaptée à l'ordinateur ; une vue choisit `narrow` via @section('page', 'narrow').
+.page {
+    flex: 1;
+    width: 100%;
+    max-width: var(--w-page);
+    margin: 0 auto;
+    padding: var(--s5) var(--s4) var(--s7);
+
+    &--mid {
+        max-width: var(--w-mid);
+    }
+
+    &--narrow {
+        max-width: var(--w-narrow);
+    }
+}
+
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s4);
+    margin-top: var(--s4);
+
+    form {
+        margin: 0;
+    }
 }
 
 .site-footer {
-    max-width: 40rem;
-    margin: 0 auto;
-    padding: 1rem;
+    padding: var(--s5) var(--s4);
+    border-top: 1px solid var(--border);
     text-align: center;
-    font-size: 0.875rem;
+    font-size: var(--t-sm);
+    color: var(--muted);
 
     a {
         display: inline-flex;
         align-items: center;
         min-height: var(--tap);
         color: var(--muted);
+    }
+}
+
+// Très petits écrans : les menus de l'en-tête ne gardent que leur icône (le nom accessible reste dans aria-label).
+@media (max-width: 22.5rem) {
+    .menu > summary > span {
+        display: none;
     }
 }

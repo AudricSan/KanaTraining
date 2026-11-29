@@ -15,6 +15,14 @@ class SocialLoginTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Le client de test annonce « en-us » : on le neutralise pour tester l'interface française par défaut.
+        $this->withHeader('Accept-Language', '');
+    }
+
     /** @param array<string, mixed> $raw */
     private function fakeProvider(string $provider, string $id, ?string $email, array $raw = [], string $name = 'Kana'): void
     {

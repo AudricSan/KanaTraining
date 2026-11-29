@@ -7,6 +7,7 @@ use App\Exercise\Run;
 use App\Models\Character;
 use App\Models\CharacterSet;
 use App\Services\ExerciseCharacters;
+use App\Support\Format;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -17,6 +18,14 @@ class ExerciseFlowTest extends TestCase
 
     private const KANA = ['あ' => 'a', 'い' => 'i', 'う' => 'u', 'え' => 'e', 'お' => 'o',
         'か' => 'ka', 'き' => 'ki', 'く' => 'ku', 'け' => 'ke', 'こ' => 'ko'];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Le client de test annonce « en-us » : on le neutralise pour tester l'interface française par défaut.
+        $this->withHeader('Accept-Language', '');
+    }
 
     private function makeSet(string $key, int $count = 10, int $position = 1, int $offset = 0): CharacterSet
     {
@@ -81,11 +90,12 @@ class ExerciseFlowTest extends TestCase
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('Jeu hira')
-            ->assertSee('(5 caractères)', false)
+            ->assertSee('Hiragana · Jeu hira')
+            ->assertSee('5 caractères')
             ->assertSee('Jeu kata')
-            ->assertSee('Hiragana')
-            ->assertSee('name="mode"', false);
+            ->assertSee('3 caractères')
+            ->assertSee('name="mode"', false)
+            ->assertSee('name="set_keys[]" value="hira"', false);
     }
 
     /** @dataProvider modes */
@@ -94,26 +104,26 @@ class ExerciseFlowTest extends TestCase
         $this->makeSet('hira');
         $this->start($mode);
 
-        $this->get(route('exercise.show'))->assertOk()->assertSee('Question 1 sur 10');
+        $this->get(route('exercise.show'))->assertOk()->assertSeeText('Question 1 sur 10');
 
         for ($i = 0; $i < 10; $i++) {
             $right = $i >= 3; // 3 erreurs puis 7 réussites
             $this->play($right)->assertRedirect(route('exercise.show'));
             $feedback = $this->get(route('exercise.show'))->assertOk();
-            $right ? $feedback->assertSee('Juste !') : $feedback->assertSee('Faux')->assertSee('attendue');
+            $right ? $feedback->assertSee('Juste !') : $feedback->assertSee('Faux. ', false);
             $i < 9 ? $feedback->assertSee('Suivant') : $feedback->assertSee('Voir le récapitulatif');
         }
 
         $this->get(route('exercise.show'))->assertRedirect(route('exercise.recap'));
-        $this->get(route('exercise.recap'))->assertOk()->assertSee('7/10')->assertSee('70 %')
+        $this->get(route('exercise.recap'))->assertOk()->assertSee('7/10')->assertSee(Format::percent(70))
             ->assertSee('Relancer sur les erreurs')->assertSee('Nouvelle session');
 
         $this->post(route('exercise.retry'), ['etape' => '0'])->assertRedirect(route('exercise.show'));
-        $this->get(route('exercise.show'))->assertSee('Question 1 sur 3')->assertSee('Relance sur les erreurs');
+        $this->get(route('exercise.show'))->assertSeeText('Question 1 sur 3')->assertSee('Relance sur les erreurs');
         for ($i = 0; $i < 3; $i++) {
             $this->play(true);
         }
-        $this->get(route('exercise.recap'))->assertOk()->assertSee('3/3')->assertSee('100 %')
+        $this->get(route('exercise.recap'))->assertOk()->assertSee('3/3')->assertSee(Format::percent(100))
             ->assertSee('Aucune erreur')->assertDontSee('Relancer sur les erreurs');
 
         // Pas de relance sans erreur, et la relance de l'étape 0 est périmée.
@@ -140,7 +150,7 @@ class ExerciseFlowTest extends TestCase
         $this->assertNull($this->currentRun()->session()->size());
 
         $this->post(route('exercise.finish'), ['etape' => '0'])->assertRedirect(route('exercise.recap'));
-        $this->get(route('exercise.recap'))->assertOk()->assertSee('9/12')->assertSee('75 %');
+        $this->get(route('exercise.recap'))->assertOk()->assertSee('9/12')->assertSee(Format::percent(75));
         $this->get(route('exercise.show'))->assertRedirect(route('exercise.recap'));
     }
 
@@ -252,6 +262,6 @@ class ExerciseFlowTest extends TestCase
         $this->play(true);
 
         $this->followingRedirects()->get(route('exercise.show'))->assertSee('Juste !');
-        $this->get(route('exercise.show'))->assertSee('Question 2 sur 10')->assertDontSee('Juste !');
+        $this->get(route('exercise.show'))->assertSeeText('Question 2 sur 10')->assertDontSee('Juste !');
     }
 }

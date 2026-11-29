@@ -6,7 +6,7 @@ use App\Exercise\Mode;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** Configuration d'une session d'exercice (écran d'accueil). */
+/** Configuration d'une session d'exercice (écran d'accueil : objectifs et personnalisation). */
 class StartExerciseRequest extends FormRequest
 {
     public function authorize(): bool
@@ -29,13 +29,13 @@ class StartExerciseRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'set_keys.required' => 'Choisis au moins un jeu de caractères.',
-            'set_keys.min' => 'Choisis au moins un jeu de caractères.',
-            'set_keys.*.exists' => "Un des jeux choisis n'existe pas.",
-            'mode.required' => 'Choisis un mode.',
-            'mode.enum' => "Ce mode n'existe pas.",
-            'size.required' => 'Choisis une taille de session.',
-            'size.in' => 'La taille de la session doit être 10, 20 ou libre.',
+            'set_keys.required' => __('Choisis au moins un jeu de caractères.'),
+            'set_keys.min' => __('Choisis au moins un jeu de caractères.'),
+            'set_keys.*.exists' => __("Un des jeux choisis n'existe pas."),
+            'mode.required' => __('Choisis un mode.'),
+            'mode.enum' => __("Ce mode n'existe pas."),
+            'size.required' => __('Choisis une taille de session.'),
+            'size.in' => __('La taille de la session doit être 10, 20 ou libre.'),
         ];
     }
 

@@ -5,6 +5,19 @@ export function initExercise() {
         target.focus({ preventScroll: true });
     }
 
+    // Indications utiles seulement avec JavaScript (raccourcis clavier) : masquées par le serveur, affichées ici.
+    if (window.matchMedia('(hover: hover)').matches) {
+        document.querySelectorAll('[data-js-only]').forEach((el) => {
+            el.hidden = false;
+        });
+    }
+
+    // Pages d'erreur : « Page précédente » n'a de sens qu'avec JavaScript.
+    document.querySelectorAll('[data-history-back]').forEach((button) => {
+        button.hidden = false;
+        button.addEventListener('click', () => window.history.back());
+    });
+
     const form = document.querySelector('[data-exercise-form]');
     if (form) {
         form.addEventListener('submit', (event) => {

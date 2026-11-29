@@ -31,16 +31,27 @@ final class DatasetValidator
     /** @var array<string, int> */
     private array $setKeys = [];
 
+    /** @var list<string> caractères des sets kanji (pour contrôler les fichiers de significations) */
+    private array $kanjiChars = [];
+
     /**
      * @param  array<string, array{entries: int, active: int}>  $expected
+     * @param  array<string, string>|null  $meanings  contenu brut des fichiers `meanings/<langue>.json`, indexé par langue ; null = non contrôlé
+     * @param  string  $fallback  langue de repli : son fichier doit exister et couvrir tous les kanji
      * @return list<string>
      */
-    public function validate(string $kanaJson, string $kanjiJson, array $expected = DatasetReference::COUNTS): array
-    {
+    public function validate(
+        string $kanaJson,
+        string $kanjiJson,
+        array $expected = DatasetReference::COUNTS,
+        ?array $meanings = null,
+        string $fallback = 'fr',
+    ): array {
         $this->errors = [];
         $this->seen = [];
         $this->canonical = [];
         $this->setKeys = [];
+        $this->kanjiChars = [];
 
         $kana = $this->decode($kanaJson, 'kana.json');
         $kanji = $this->decode($kanjiJson, 'kanji.json');
@@ -58,7 +69,63 @@ final class DatasetValidator
             }
         }
 
+        if ($meanings !== null) {
+            $this->checkMeanings($meanings, $fallback);
+        }
+
         return $this->errors;
+    }
+
+    /**
+     * Fichiers de significations : objets `{ "caractère": ["sens", ...] }`, sans clé hors jeu.
+     * La langue de repli doit être complète ; les autres langues peuvent être partielles.
+     *
+     * @param  array<string, string>  $files
+     */
+    private function checkMeanings(array $files, string $fallback): void
+    {
+        if (! isset($files[$fallback])) {
+            $this->errors[] = "meanings/{$fallback}.json : fichier de la langue de repli absent.";
+        }
+        $known = array_flip($this->kanjiChars);
+
+        foreach ($files as $lang => $json) {
+            $file = "meanings/{$lang}.json";
+            if (! preg_match('/^[a-z]{2,5}$/', (string) $lang)) {
+                $this->errors[] = "{$file} : code de langue invalide (2 à 5 minuscules attendues).";
+
+                continue;
+            }
+            try {
+                $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+            } catch (JsonException $e) {
+                $this->errors[] = "{$file} : JSON invalide ({$e->getMessage()}).";
+
+                continue;
+            }
+            if (! is_array($data) || ($data !== [] && array_is_list($data))) {
+                $this->errors[] = "{$file} : un objet « caractère » => liste de significations est attendu.";
+
+                continue;
+            }
+            foreach ($data as $char => $list) {
+                $char = (string) $char;
+                if (! isset($known[$char])) {
+                    $this->errors[] = "{$file} : « {$char} » ne fait pas partie du jeu de kanji.";
+
+                    continue;
+                }
+                $values = $this->stringList($list, "{$file} ({$char})");
+                if ($values === [] && is_array($list) && $list === []) {
+                    $this->errors[] = "{$file} ({$char}) : la liste ne doit pas être vide (retirer la clé pour retomber sur la langue de repli).";
+                }
+            }
+            if ($lang === $fallback) {
+                foreach (array_diff_key($known, $data) as $char => $_) {
+                    $this->errors[] = "{$file} : signification manquante pour « {$char} » (langue de repli, jeu complet requis).";
+                }
+            }
+        }
     }
 
     /**
@@ -211,6 +278,7 @@ final class DatasetValidator
                 $this->errors[] = "{$at} : « {$char} » doit être un seul idéogramme.";
             }
             $this->checkDuplicate($char, $at);
+            $this->kanjiChars[] = $char;
 
             $on = $this->stringList($c['on'] ?? null, "{$at} ({$char}) : « on »");
             $kun = $this->stringList($c['kun'] ?? null, "{$at} ({$char}) : « kun »");
@@ -226,10 +294,6 @@ final class DatasetValidator
                 if (! preg_match(self::KUN_PATTERN, $r)) {
                     $this->errors[] = "{$at} ({$char}) : lecture kun « {$r} » non hiragana.";
                 }
-            }
-            $meanings = $this->stringList($c['meanings_fr'] ?? null, "{$at} ({$char}) : « meanings_fr »");
-            if ($meanings === [] && is_array($c['meanings_fr'] ?? null)) {
-                $this->errors[] = "{$at} ({$char}) : « meanings_fr » ne doit pas être vide.";
             }
         }
     }

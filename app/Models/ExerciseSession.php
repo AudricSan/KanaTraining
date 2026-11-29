@@ -9,11 +9,12 @@ class ExerciseSession extends Model
 {
     protected $table = 'sessions_exercice';
 
-    protected $fillable = ['user_id', 'mode', 'size', 'started_at', 'ended_at', 'answered', 'correct', 'source'];
+    protected $fillable = ['user_id', 'mode', 'set_keys', 'size', 'started_at', 'ended_at', 'answered', 'correct', 'source'];
 
     protected function casts(): array
     {
         return [
+            'set_keys' => 'array',
             'size' => 'integer',
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
