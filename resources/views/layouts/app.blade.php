@@ -40,5 +40,8 @@
         @endif
         @yield('content')
     </main>
+    <footer class="site-footer">
+        <a href="{{ route('legal') }}">Mentions légales</a>
+    </footer>
 </body>
 </html>

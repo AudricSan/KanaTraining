@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\SocialLoginController;
 use App\Http\Controllers\ExerciseController;
+use App\Http\Controllers\LegalController;
 use App\Http\Controllers\ProgressImportController;
 use App\Http\Controllers\StatsController;
 use Illuminate\Support\Facades\Route;
@@ -18,6 +19,8 @@ Route::controller(ExerciseController::class)->prefix('exercice')->name('exercise
 });
 
 Route::get('/statistiques', [StatsController::class, 'index'])->name('stats');
+
+Route::get('/mentions-legales', [LegalController::class, 'index'])->name('legal');
 
 Route::post('/progression/import', [ProgressImportController::class, 'store'])
     ->middleware(['auth', 'throttle:1,1'])->name('progress.import');

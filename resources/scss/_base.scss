@@ -122,3 +122,18 @@ code {
 .account__name {
     font-weight: 600;
 }
+
+.site-footer {
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: 1rem;
+    text-align: center;
+    font-size: 0.875rem;
+
+    a {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--tap);
+        color: var(--muted);
+    }
+}
