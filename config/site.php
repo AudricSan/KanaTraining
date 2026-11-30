@@ -2,7 +2,7 @@
 
 /*
  * Informations affichées dans le pied de page.
- * La version vient du fichier VERSION, écrit par le workflow de déploiement (nom du tag) ;
+ * La version vient du fichier VERSION, écrit par le workflow de déploiement (git describe) ;
  * absent en local, elle vaut « dev ».
  */
 $versionFile = base_path('VERSION');
