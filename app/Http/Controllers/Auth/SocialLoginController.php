@@ -17,8 +17,25 @@ class SocialLoginController extends Controller
     /** Liste blanche des fournisseurs (D14). */
     public const PROVIDERS = ['google', 'discord', 'twitch'];
 
+    /**
+     * Fournisseurs dont les clés (identifiant et secret) sont renseignées : seuls ceux-là
+     * sont proposés, pour ne jamais afficher un bouton qui ne peut pas aboutir.
+     *
+     * @return list<string>
+     */
+    public static function enabledProviders(): array
+    {
+        return array_values(array_filter(
+            self::PROVIDERS,
+            fn (string $provider) => filled(config("services.{$provider}.client_id"))
+                && filled(config("services.{$provider}.client_secret")),
+        ));
+    }
+
     public function redirect(Request $request, string $provider): SymfonyRedirect
     {
+        abort_unless(in_array($provider, self::enabledProviders(), true), 404);
+
         // L'URL de retour commune « /callback » ne porte pas le fournisseur : on le garde en session.
         $request->session()->put('oauth_provider', $provider);
 
