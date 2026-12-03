@@ -1,11 +1,12 @@
 name: Déploiement
 
 # Livraison par FTP vers l'hébergement mutualisé OVH (pas de SSH sur l'offre Perso).
-# Déclenché par un tag `vX.Y.Z`. Secrets à créer dans GitHub (Settings > Secrets) :
-# FTP_URL (ex. ftp://login:motdepasse@ftp.clusterXXX.hosting.ovh.net/kana/).
+# Déclenché à chaque fusion d'une PR dans `main` (push sur main) ou à la main. Secret à créer dans GitHub
+# (Settings > Secrets) : FTP_URL (ex. ftp://login:motdepasse@ftp.clusterXXX.hosting.ovh.net/kana/).
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: deploiement
@@ -35,7 +36,10 @@ jobs:
     needs: tests
     runs-on: ubuntu-latest
     steps:
+      # Historique et tags complets : nécessaires pour nommer la version (git describe).
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       # PHP 8.3 : version minimale visée sur l'hébergement ; vérifie la compatibilité des dépendances.
       - uses: shivammathur/setup-php@v2
@@ -63,8 +67,9 @@ jobs:
           pip install --quiet pillow
           python -P scripts/sync-mascots.py latest
 
+      # Dernier tag + commits depuis ce tag + empreinte (ex. v1.0.6-12-gabc1234) ; empreinte seule sans tag.
       - name: Version affichée dans le pied de page
-        run: echo "${GITHUB_REF_NAME}" > VERSION
+        run: git describe --tags --always > VERSION
 
       - name: Build du front
         run: npm ci && npm run build

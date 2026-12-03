@@ -29,6 +29,15 @@ PHP 8.3+ (testé en 8.4), Laravel 12, MySQL/MariaDB en développement, SQLite en
 5. Aucun secret dans le dépôt : `.env` hors versionnement, `.env.example` à jour.
 6. `AGENTS.md` n'est qu'un pointeur vers ce fichier.
 
+## Branches et livraison
+
+- `main` : production. Chaque fusion déclenche le workflow `Déploiement` (tests, build, envoi FTP). Jamais de commit direct.
+- `dev` : intégration. Les branches thématiques y arrivent par PR ; une PR `dev` → `main` livre le lot.
+- Branches thématiques, créées depuis `dev`, en minuscules avec un préfixe : `feat/…` (fonctionnalité), `fix/…` (correctif), `docs/…`, `ci/…` (workflows, déploiement), `chore/…`. Un sujet par branche.
+- Une PR n'est fusionnée qu'avec le job `tests` vert (Pint + PHPUnit) ; commit de fusion, jamais de force-push sur `main` ni `dev`.
+- Correctif urgent : `fix/…` depuis `main`, PR vers `main`, puis `main` fusionné dans `dev`.
+- Les tags `vX.Y.Z` posés sur `main` sont de simples repères : la version du pied de page vient de `git describe`.
+
 ## Règles de travail
 
 - Commits, push et PR uniquement sur demande explicite.

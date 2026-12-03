@@ -1,9 +1,14 @@
 name: Tests
 
+# Vérifie chaque PR vers dev ou main. Le job `tests` est le contrôle à exiger avant fusion.
+# Le push sur main n'est pas retesté ici : le workflow Déploiement relance les tests avant d'envoyer.
 on:
-  push:
-    branches: [main]
   pull_request:
+    branches: [main, dev]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   tests:
