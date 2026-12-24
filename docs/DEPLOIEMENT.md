@@ -30,7 +30,7 @@ Le dépôt public part d'un **historique propre** (décision D17) :
 
 La livraison part de la fusion d'une PR dans `main` (section « Branches et livraison » de `CLAUDE.md`) : `feat/…` → PR vers `dev` → PR `dev` vers `main`. Le workflow `Déploiement` se lance aussi à la main (Actions > Déploiement > Run workflow). Un tag `vX.Y.Z` posé sur `main` n'est qu'un repère de version : il n'envoie rien, mais le pied de page l'affiche (`git describe`).
 
-Le workflow `Déploiement` lance les tests, installe les dépendances de production, compile le front et envoie le tout par FTPS. Les migrations et les corrections du jeu de caractères s'appliquent à la prochaine exécution du cron horaire (ou lancer la tâche à la main depuis le manager OVH). Vérifier ensuite `https://kana.audricrosier.be`.
+Le workflow `Déploiement` lance les tests, installe les dépendances de production, compile le front et envoie le tout par FTPS. Pour `vendor/`, seuls partent les fichiers dont la taille change, plus ceux que `scripts/vendor-meme-taille.sh` trouve modifiés à taille égale depuis la dernière livraison réussie. Les migrations et les corrections du jeu de caractères s'appliquent à la prochaine exécution du cron horaire (ou lancer la tâche à la main depuis le manager OVH). Vérifier ensuite `https://kana.audricrosier.be`.
 
 Retour arrière : `git revert` du commit fautif sur une branche `fix/…`, PR vers `main` ; en urgence, relancer le workflow à la main depuis un ancien commit n'est pas possible (il livre `main`), donc passer par le revert. Les migrations ne se défont pas seules.
 
@@ -73,7 +73,7 @@ Décision D41 de `PLAN.md`. OVH continue de servir le site jusqu'à l'étape 6 :
    - Vérifier la version avec `SELECT VERSION()`. La v8.5.8 a un défaut (dans une transaction, `ORDER BY id` ignore les lignes qu'elle vient d'insérer). L'application n'utilise pas ce cas, mais toute nouvelle migration doit l'éviter.
 4. **Projet Vercel** : importer le dépôt GitHub (`vercel.json` choisit le conteneur et la région). Vercel construit la production depuis `main` par défaut ; il faut donc que la branche choisie contienne le `Dockerfile` :
    - **sans toucher à OVH** : régler la branche de production du projet Vercel sur `dev` pendant l'essai, puis la remettre sur `main` à la bascule ;
-   - **ou** fusionner d'abord `dev` dans `main`, ce qui livre aussi sur OVH (section 3). Vu le nombre de dépendances mises à jour, renvoyer alors `vendor/` en entier par FTP : le workflow ne compare que la taille des fichiers et sauterait un correctif de même taille.
+   - **ou** fusionner d'abord `dev` dans `main`, ce qui livre aussi sur OVH (section 3).
 
    Variables d'environnement, à saisir dans Vercel uniquement :
 
