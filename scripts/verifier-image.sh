@@ -9,12 +9,13 @@ trap 'rm -rf "$dossier"' EXIT
 req() { curl -sS --max-time 20 -H 'Host: kana.test' -H 'X-Forwarded-Proto: https' -H 'Accept-Language: fr' "$@"; }
 code() { req -o /dev/null -w '%{http_code}' "$@"; }
 echec() { echo "ÉCHEC : $1" >&2; exit 1; }
-cookies() { awk -F'\t' 'NF>=7 {printf "%s=%s; ", $6, $7}' "$dossier/jar"; }
+# curl n'enregistre pas un cookie Secure reçu en HTTP simple : on relit l'en-tête de réponse.
+cookies() { sed -n 's/^[Ss]et-[Cc]ookie: \([^;]*\).*/\1/p' "$dossier/entetes" | tr -d '\r' | paste -sd ';' -; }
 
 for _ in $(seq 30); do [ "$(code "$base/up" || true)" = 200 ] && break; sleep 1; done
 [ "$(code "$base/up")" = 200 ] || echec "/up ne répond pas 200"
 
-req -D "$dossier/entetes" -c "$dossier/jar" -o "$dossier/accueil" "$base/"
+req -D "$dossier/entetes" -o "$dossier/accueil" "$base/"
 grep -qi '^strict-transport-security:' "$dossier/entetes" || echec "HSTS absent"
 grep -i '^set-cookie:' "$dossier/entetes" | grep -vqi 'secure' && echec "cookie sans l'attribut Secure"
 grep -q '79 kanji' "$dossier/accueil" || echec "jeu de caractères absent de l'accueil"
@@ -31,7 +32,7 @@ req -o "$dossier/erreur" "$base/exercice/reponse"
 
 # Parcours réel : la session est écrite en base et relue à la requête suivante.
 jeton=$(grep -o 'name="_token" value="[^"]*"' "$dossier/accueil" | head -1 | sed 's/.*value="//;s/"$//')
-statut=$(code -c "$dossier/jar2" -H "Cookie: $(cookies)" --data-urlencode "_token=$jeton" \
+statut=$(code -H "Cookie: $(cookies)" --data-urlencode "_token=$jeton" \
     --data-urlencode 'set_keys[]=hiragana-base' -d mode=saisie -d size=10 "$base/exercice")
 [ "$statut" = 302 ] || echec "démarrage d'un exercice : code $statut"
 req -H "Cookie: $(cookies)" "$base/exercice" | tr '\n' ' ' | sed 's/<[^>]*>//g;s/  */ /g' | grep -q 'Question 1 sur 10' \
