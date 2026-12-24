@@ -37,7 +37,7 @@ PHP 8.3+ (testé en 8.4), Laravel 12, MySQL/MariaDB en développement, SQLite en
 - `main` : production. Chaque fusion déclenche le workflow `Déploiement` (tests, build, envoi FTP). Jamais de commit direct.
 - `dev` : intégration. Les branches thématiques y arrivent par PR ; une PR `dev` → `main` livre le lot.
 - Branches thématiques, créées depuis `dev`, en minuscules avec un préfixe : `feat/…` (fonctionnalité), `fix/…` (correctif), `docs/…`, `ci/…` (workflows, déploiement), `chore/…`. Un sujet par branche.
-- Une PR n'est fusionnée qu'avec les jobs `tests` (Pint, PHPStan, PHPUnit, tests JavaScript) et `tests-mariadb` verts ; commit de fusion, jamais de force-push sur `main` ni `dev`.
+- Une PR n'est fusionnée qu'avec les jobs `tests` (Pint, PHPStan, PHPUnit, tests JavaScript), `tests-mariadb` et `tests-tidb` verts ; commit de fusion, jamais de force-push sur `main` ni `dev`.
 - Correctif urgent : `fix/…` depuis `main`, PR vers `main`, puis `main` fusionné dans `dev`.
 - Les tags `vX.Y.Z` posés sur `main` sont de simples repères : la version du pied de page vient de `git describe`.
 

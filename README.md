@@ -23,7 +23,7 @@ Application web d'entraînement à l'écriture japonaise : **hiragana, katakana 
 | Front    | Blade, JavaScript en modules ES, SCSS, Vite            |
 | Auth     | Laravel Socialite (Twitch, Google, Discord)            |
 | Tests    | PHPUnit, `node --test`, PHPStan                        |
-| Hébergement | OVH mutualisé, livraison par FTP via GitHub Actions |
+| Hébergement | OVH mutualisé (livraison par FTP via GitHub Actions) ; bascule prévue vers Vercel et TiDB Cloud (`docs/DEPLOIEMENT.md`, section 6) |
 
 ## Prérequis
 
