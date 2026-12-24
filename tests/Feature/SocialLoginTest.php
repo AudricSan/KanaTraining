@@ -4,11 +4,18 @@ namespace Tests\Feature;
 
 use App\Models\SocialAccount;
 use App\Models\User;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\ServerException;
+use GuzzleHttp\Exception\TransferException;
+use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Exceptions;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
 use Laravel\Socialite\Two\User as SocialUser;
 use Mockery;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class SocialLoginTest extends TestCase
@@ -159,5 +166,32 @@ class SocialLoginTest extends TestCase
             ->assertSessionHas('error', 'Connexion annulée ou refusée.');
         $this->assertGuest();
         $this->assertSame(0, User::count());
+    }
+
+    /** @return array<string, array{TransferException}> */
+    public static function providerFailures(): array
+    {
+        $request = new Request('POST', 'https://fournisseur.test/token');
+
+        return [
+            'injoignable' => [new ConnectException('Délai dépassé', $request)],
+            'erreur 500' => [new ServerException('Panne', $request, new Response(503))],
+        ];
+    }
+
+    #[DataProvider('providerFailures')]
+    public function test_provider_outage_redirects_home_with_error(TransferException $failure): void
+    {
+        Exceptions::fake();
+        $driver = Mockery::mock();
+        $driver->shouldReceive('user')->andThrow($failure);
+        Socialite::shouldReceive('driver')->with('google')->andReturn($driver);
+
+        $this->get('/connexion/google/retour')
+            ->assertRedirect(route('home'))
+            ->assertSessionHas('error', 'Le service de connexion ne répond pas. Réessaie dans quelques minutes.');
+
+        Exceptions::assertReported($failure::class);
+        $this->assertGuest();
     }
 }

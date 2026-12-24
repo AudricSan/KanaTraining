@@ -9,6 +9,7 @@ use App\Models\ExerciseSession;
 use App\Models\User;
 use App\Services\ExerciseCharacters;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /** Accueil refondu (PLAN.md, D22 et D23) : objectifs, reprise, personnalisation repliée, anglais. */
@@ -307,5 +308,30 @@ class HomeTest extends TestCase
                 $this->assertCount(2, explode('|', $en[$key]), $key);
             }
         }
+    }
+
+    /** Le nombre de requêtes ne dépend pas du nombre de jeux (une base distante rend chaque requête coûteuse). */
+    public function test_accueil_ne_fait_pas_une_requete_par_jeu(): void
+    {
+        $this->seedAll();
+        $queries = 0;
+        DB::listen(function ($query) use (&$queries) {
+            if (preg_match('/["`]characters["`]/', $query->sql)) {
+                $queries++;
+            }
+        });
+
+        $this->get(route('home'))->assertOk();
+
+        $this->assertLessThanOrEqual(2, $queries);
+    }
+
+    public function test_echantillon_montre_les_trois_premiers_caracteres_actifs(): void
+    {
+        $set = $this->makeSet('hiragana-base', 'kana', 'hiragana');
+        $chars = $set->characters()->pluck('character');
+        $set->characters()->first()->update(['active' => false]);
+
+        $this->get(route('home'))->assertOk()->assertSee($chars->slice(1, 3)->implode(' '));
     }
 }

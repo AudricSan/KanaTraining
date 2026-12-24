@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Services\SocialUserResolver;
 use GuzzleHttp\Exception\ClientException;
+use GuzzleHttp\Exception\TransferException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -62,6 +63,11 @@ class SocialLoginController extends Controller
             $socialUser = Socialite::driver($provider)->user();
         } catch (InvalidStateException|ClientException) {
             return redirect()->route('home')->with('error', __('Connexion annulée ou refusée.'));
+        } catch (TransferException $e) {
+            // Fournisseur injoignable ou en panne : rien à corriger côté visiteur, mais on garde une trace.
+            report($e);
+
+            return redirect()->route('home')->with('error', __('Le service de connexion ne répond pas. Réessaie dans quelques minutes.'));
         }
 
         Auth::login($resolver->resolve($provider, $socialUser), true);

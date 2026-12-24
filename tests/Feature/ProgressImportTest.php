@@ -115,20 +115,32 @@ class ProgressImportTest extends TestCase
         $this->assertSame(2, ExerciseSession::count());
     }
 
-    public function test_rejects_unknown_or_inactive_character(): void
+    /** Un caractère retiré du jeu ne bloque pas le reste de l'import (PLAN.md D40). */
+    public function test_ignores_unknown_or_inactive_character_and_imports_the_rest(): void
     {
         $user = User::factory()->create();
         $inactive = $this->characters[1];
         $inactive->update(['active' => false]);
-        $this->unthrottled();
+        $entry = ['attempts' => 1, 'successes' => 1];
 
-        $unknown = $this->payload(['stats' => [(string) $this->characters[0]->id => ['attempts' => 1, 'successes' => 1], '99999' => ['attempts' => 1, 'successes' => 1]]]);
-        $this->actingAs($user)->postJson(route('progress.import'), $unknown)->assertUnprocessable()->assertJsonValidationErrors('stats');
+        $payload = $this->payload(['stats' => [
+            (string) $this->characters[0]->id => $entry, (string) $inactive->id => $entry, '99999' => $entry,
+        ]]);
+        $this->actingAs($user)->postJson(route('progress.import'), $payload)->assertNoContent();
 
-        $off = $this->payload(['stats' => [(string) $inactive->id => ['attempts' => 1, 'successes' => 1]]]);
-        $this->actingAs($user)->postJson(route('progress.import'), $off)->assertUnprocessable()->assertJsonValidationErrors('stats');
+        $this->assertSame([$this->characters[0]->id], CharacterStat::where('user_id', $user->id)->pluck('character_id')->all());
+        $this->assertSame(1, ExerciseSession::count());
+    }
 
-        $this->assertNothingWritten();
+    /** Plus rien d'importable : le serveur confirme quand même, sinon le navigateur renverrait tout à chaque visite. */
+    public function test_import_with_only_unknown_characters_is_confirmed(): void
+    {
+        $user = User::factory()->create();
+
+        $payload = $this->payload(['stats' => ['99999' => ['attempts' => 1, 'successes' => 1]], 'sessions' => []]);
+        $this->actingAs($user)->postJson(route('progress.import'), $payload)->assertNoContent();
+
+        $this->assertSame(0, CharacterStat::count());
     }
 
     public function test_rejects_malformed_character_keys(): void

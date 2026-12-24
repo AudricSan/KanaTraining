@@ -3,7 +3,7 @@
 use Illuminate\Contracts\Console\Kernel;
 
 /**
- * Tâche cron OVH (horaire) : applique les migrations et vide les caches.
+ * Tâche cron OVH (horaire) : applique les migrations, réimporte le jeu de caractères et vide les caches.
  *
  * L'offre mutualisée n'a pas de SSH : on ne peut pas lancer `php artisan` à la main.
  * Idempotent, donc sans danger à répéter. À déclarer dans le manager OVH
@@ -19,7 +19,7 @@ require __DIR__.'/../vendor/autoload.php';
 $app = require __DIR__.'/../bootstrap/app.php';
 $kernel = $app->make(Kernel::class);
 
-$status = $kernel->call('migrate', ['--force' => true]);
+$status = $kernel->call('site:update');
 $kernel->call('optimize:clear');
 
 exit($status);

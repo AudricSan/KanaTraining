@@ -16,6 +16,7 @@ use Random\Randomizer;
  *
  * Forme de l'état :
  * `['config' => ['set_keys' => list<string>, 'mode' => string, 'size' => 10|20|null, 'seed' => int,
+ *               'locale' => string (optionnel : langue des significations figée au départ, PLAN.md D40),
  *               'weights' => array<int, float> (optionnel : poids figés au départ, PLAN.md D15)],
  *   'steps' => list<['answers' => list<string>, 'finished' => bool]>]`
  */
