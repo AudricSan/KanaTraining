@@ -10,6 +10,7 @@ use App\Services\ExerciseCharacters;
 use App\Support\Format;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ExerciseFlowTest extends TestCase
@@ -98,7 +99,7 @@ class ExerciseFlowTest extends TestCase
             ->assertSee('name="set_keys[]" value="hira"', false);
     }
 
-    /** @dataProvider modes */
+    #[DataProvider('modes')]
     public function test_parcours_complet_dans_chaque_mode(string $mode): void
     {
         $this->makeSet('hira');

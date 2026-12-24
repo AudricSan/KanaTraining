@@ -22,7 +22,7 @@ Application web d'entraînement à l'écriture japonaise : **hiragana, katakana 
 | Base     | MySQL/MariaDB (développement), SQLite en mémoire (tests) |
 | Front    | Blade, JavaScript en modules ES, SCSS, Vite            |
 | Auth     | Laravel Socialite (Twitch, Google, Discord)            |
-| Tests    | PHPUnit                                                |
+| Tests    | PHPUnit, `node --test`, PHPStan                        |
 | Hébergement | OVH mutualisé, livraison par FTP via GitHub Actions |
 
 ## Prérequis
@@ -55,7 +55,10 @@ Application web d'entraînement à l'écriture japonaise : **hiragana, katakana 
 | Commande                          | Rôle                                                          |
 | --------------------------------- | ------------------------------------------------------------- |
 | `composer dev`                    | Serveur, file d'attente, logs et Vite en parallèle            |
+| `composer check`                  | Tout vérifier avant une PR (style, analyse, tests, failles)   |
 | `composer test`                   | Lance les tests PHPUnit                                       |
+| `npm test`                        | Lance les tests JavaScript (`tests/js/`)                      |
+| `composer stan`                   | Analyse statique (PHPStan)                                    |
 | `vendor/bin/pint`                 | Applique le style (`--test` pour vérifier sans modifier)      |
 | `npm run build`                   | Compile le front pour la production                           |
 | `php artisan characters:validate` | Valide le jeu de données (doublons, comptes JLPT)             |
@@ -72,7 +75,7 @@ app/
   Services/           Données de caractères, sauvegarde, comptes sociaux
 database/data/        Jeu de données versionné (kana.json, kanji.json) et SOURCES.md
 resources/            Vues Blade, JavaScript, SCSS
-docs/                 PLAN.md, DEPLOIEMENT.md, POLICES.md, charte graphique, maquettes
+docs/                 PLAN.md, DEPLOIEMENT.md, POLICES.md (images et maquettes non versionnées)
 scripts/              Tâches cron pour l'hébergement mutualisé
 tests/                Tests PHPUnit
 .github/workflows/    CI des tests (PR) et déploiement (fusion dans main)

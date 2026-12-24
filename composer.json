@@ -1,12 +1,12 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "audricsan/kanatraining",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "description": "Entraînement à l'écriture japonaise : hiragana, katakana et kanji JLPT.",
+    "keywords": ["japanese", "kana", "kanji", "jlpt", "laravel"],
     "license": "AGPL-3.0-or-later",
     "require": {
-        "php": "^8.2",
+        "php": "^8.3",
         "laravel/framework": "^12.0",
         "laravel/socialite": "^5.33",
         "laravel/tinker": "^2.10.1",
@@ -15,6 +15,7 @@
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
+        "larastan/larastan": "^3.16",
         "laravel/pail": "^1.2.2",
         "laravel/pint": "^1.13",
         "laravel/sail": "^1.41",
@@ -57,6 +58,21 @@
             "@php artisan migrate --seed --force --ansi",
             "npm install",
             "npm run build"
+        ],
+        "test": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php artisan config:clear --ansi",
+            "@php artisan test"
+        ],
+        "test:js": "npm test",
+        "stan": "phpstan analyse --memory-limit=1G",
+        "lint": "pint --test",
+        "check": [
+            "@lint",
+            "@stan",
+            "@test",
+            "@test:js",
+            "@composer audit"
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",

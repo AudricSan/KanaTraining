@@ -156,7 +156,7 @@ class ProgressImportTest extends TestCase
         }
         $queries = 0;
         DB::listen(function ($query) use (&$queries) {
-            if (preg_match('/from\s+"?characters"?/i', $query->sql)) {
+            if (preg_match('/from\s+["`]?characters\b/i', $query->sql)) {
                 $queries++;
             }
         });

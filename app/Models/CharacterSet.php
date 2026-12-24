@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/** @property-read int|null $active_count nombre de caractères actifs, présent seulement après le `withCount` de l'accueil */
 class CharacterSet extends Model
 {
     protected $fillable = ['key', 'label', 'kind', 'script', 'jlpt_level', 'position'];
