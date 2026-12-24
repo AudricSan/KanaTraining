@@ -114,7 +114,9 @@ jobs:
     runs-on: ubuntu-latest
     services:
       tidb:
-        image: pingcap/tidb:v8.5.8
+        # Pas la v8.5.8 : dans une transaction, ORDER BY sur une clé primaire non signée y ignore les lignes
+        # que la transaction vient d'insérer (constaté le 2026-12-24 ; 7.5.6, 8.1.2, 8.5.3 et 8.5.5 sont justes).
+        image: pingcap/tidb:v8.5.5
         ports: ['4000:4000']
       mysql:
         image: mysql:8.4

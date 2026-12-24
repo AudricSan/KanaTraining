@@ -70,6 +70,7 @@ Décision D41 de `PLAN.md`. OVH continue de servir le site jusqu'à l'étape 6 :
 3. **Données, dans cet ordre** : restaurer la sauvegarde, **puis** mettre à jour. Un import dans une base vide donnerait d'autres identifiants aux caractères, et la progression gardée dans le navigateur des invités serait attribuée aux mauvais caractères.
    - Décompresser le `.sql.gz`, puis importer le `.sql` dans TiDB (client `mysql` avec `--ssl-ca`, ou HeidiSQL).
    - `php artisan site:update --env=tidb` : migrations manquantes et jeu de caractères.
+   - Vérifier la version avec `SELECT VERSION()`. La v8.5.8 a un défaut (dans une transaction, `ORDER BY id` ignore les lignes qu'elle vient d'insérer). L'application n'utilise pas ce cas, mais toute nouvelle migration doit l'éviter.
 4. **Projet Vercel** : importer le dépôt GitHub (`vercel.json` choisit le conteneur et la région). Variables d'environnement, à saisir dans Vercel uniquement :
 
    | Variable | Valeur |
