@@ -7,17 +7,18 @@ use App\Models\Character;
 
 /**
  * Charge les caractères des sets choisis pour le moteur (un seul chargement par requête).
- * Seules les significations de la langue courante (puis de la langue de repli) sont lues en base.
+ * Seules les significations de la langue demandée (puis de la langue de repli) sont lues en base.
  */
 final class ExerciseCharacters
 {
     /**
      * @param  list<string>  $setKeys
+     * @param  string|null  $locale  langue des significations ; null = langue courante de l'interface
      * @return list<CharacterItem>
      */
-    public function load(array $setKeys): array
+    public function load(array $setKeys, ?string $locale = null): array
     {
-        $locale = $this->safeCode(app()->getLocale());
+        $locale = $this->safeCode($locale ?? app()->getLocale());
         $fallback = $this->safeCode((string) config('app.fallback_locale'));
 
         return Character::query()

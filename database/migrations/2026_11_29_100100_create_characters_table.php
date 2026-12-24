@@ -11,7 +11,13 @@ return new class extends Migration
         Schema::create('characters', function (Blueprint $table) {
             $table->id();
             $table->foreignId('character_set_id')->constrained()->cascadeOnDelete();
-            $table->string('character', 8);
+            // Les collations « _ci » de MySQL et MariaDB ignorent accents et tailles : か = が, ぁ = あ.
+            // Le caractère doit être comparé octet par octet pour l'unicité. La collation est posée dès la création :
+            // TiDB ne garantit pas qu'on puisse changer celle d'une colonne déjà indexée. SQLite n'en a pas besoin.
+            $character = $table->string('character', 8);
+            if (in_array(Schema::getConnection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+                $character->charset('utf8mb4')->collation('utf8mb4_bin');
+            }
             $table->json('readings'); // kana : {"romaji":[...]} ; kanji : {"on":[],"kun":[]}
             $table->json('meanings')->nullable(); // significations en français (kanji)
             $table->boolean('active')->default(true);
@@ -21,14 +27,6 @@ return new class extends Migration
             $table->unique(['character_set_id', 'character']);
             $table->index(['character_set_id', 'position']);
         });
-
-        // Les collations « _ci » de MySQL ignorent accents et tailles : か = が, ぁ = あ.
-        // Le caractère doit être comparé octet par octet pour l'unicité.
-        if (Schema::getConnection()->getDriverName() === 'mysql') {
-            Schema::getConnection()->statement(
-                'ALTER TABLE characters MODIFY `character` VARCHAR(8) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL'
-            );
-        }
     }
 
     public function down(): void

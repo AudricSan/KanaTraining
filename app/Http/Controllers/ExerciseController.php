@@ -49,6 +49,7 @@ class ExerciseController extends Controller
     {
         $sets = CharacterSet::query()
             ->withCount(['characters as active_count' => fn ($q) => $q->where('active', true)])
+            ->with('sampleCharacters')
             ->orderBy('position')
             ->get();
         $catalog = new HomeCatalog($sets);
@@ -71,8 +72,10 @@ class ExerciseController extends Controller
     /** Démarre une session. */
     public function start(StartExerciseRequest $request): RedirectResponse
     {
-        $config = $request->config() + ['seed' => random_int(1, 2147483647)];
-        $items = $this->characters->load($config['set_keys']);
+        // La langue des significations est figée au départ, comme les poids : le rejeu compare les réponses déjà
+        // données aux mêmes réponses acceptées, même si le visiteur change de langue ensuite (PLAN.md D40).
+        $config = $request->config() + ['seed' => random_int(1, 2147483647), 'locale' => app()->getLocale()];
+        $items = $this->characters->load($config['set_keys'], $config['locale']);
 
         // Connecté : poids de tirage figés au départ (rejeu déterministe, PLAN.md D15). Invité : poids égaux.
         if (Auth::check()) {
@@ -265,8 +268,11 @@ class ExerciseController extends Controller
             return null;
         }
 
+        // Session commencée avant D40 : pas de langue figée, on garde la langue courante.
+        $locale = $state['config']['locale'] ?? null;
+
         try {
-            return Run::fromState($state, $this->characters->load($state['config']['set_keys']));
+            return Run::fromState($state, $this->characters->load($state['config']['set_keys'], is_string($locale) ? $locale : null));
         } catch (InvalidArgumentException|NotEnoughChoicesException) {
             Session::forget(self::KEY);
 

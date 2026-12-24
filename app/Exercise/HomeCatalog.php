@@ -2,7 +2,6 @@
 
 namespace App\Exercise;
 
-use App\Models\Character;
 use App\Models\CharacterSet;
 use App\Models\ExerciseSession;
 use App\Models\User;
@@ -44,7 +43,7 @@ final class HomeCatalog
         'combo-dakuten' => 'Comb. dakuten',
     ];
 
-    /** @param  Collection<int, CharacterSet>  $sets  jeux avec `active_count` */
+    /** @param  Collection<int, CharacterSet>  $sets  jeux avec `active_count` et `sampleCharacters` chargés */
     public function __construct(private readonly Collection $sets) {}
 
     /**
@@ -199,8 +198,7 @@ final class HomeCatalog
     /** Quelques caractères du jeu (2 pour les combinaisons, qui sont plus larges), séparés par une espace. */
     private function sample(CharacterSet $set): string
     {
-        $chars = Character::query()->where('character_set_id', $set->id)->where('active', true)
-            ->orderBy('position')->limit(3)->pluck('character');
+        $chars = $set->sampleCharacters->pluck('character');
         if ($chars->contains(fn ($c) => mb_strlen($c) > 1)) {
             $chars = $chars->take(2);
         }

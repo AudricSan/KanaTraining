@@ -19,4 +19,10 @@ class CharacterSet extends Model
     {
         return $this->hasMany(Character::class)->orderBy('position');
     }
+
+    /** Trois premiers caractères actifs, pour l'aperçu de l'accueil (chargeables en une requête pour tous les jeux). */
+    public function sampleCharacters(): HasMany
+    {
+        return $this->characters()->where('active', true)->limit(3);
+    }
 }

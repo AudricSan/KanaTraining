@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use PDO;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class DatabaseBackupTest extends TestCase
@@ -185,12 +186,33 @@ class DatabaseBackupTest extends TestCase
         }
     }
 
-    public function test_la_sauvegarde_est_planifiee_chaque_jour_a_3h(): void
+    /** @return array<string, array{string, bool, bool}> heure, sauvegarde déjà faite, tâche attendue */
+    public static function backupTimes(): array
     {
-        $event = collect($this->app->make(Schedule::class)->events())
-            ->first(fn ($e) => str_contains($e->command, 'backup:database'));
+        return [
+            'avant 03:00' => ['2026-12-24 02:59:00', false, false],
+            'à 03:00' => ['2026-12-24 03:00:20', false, true],
+            'cron en retard' => ['2026-12-24 03:17:00', false, true],
+            'cron très en retard' => ['2026-12-24 04:42:00', false, true],
+            'déjà faite aujourd\'hui' => ['2026-12-24 04:42:00', true, false],
+        ];
+    }
 
-        $this->assertNotNull($event);
-        $this->assertSame('0 3 * * *', $event->expression);
+    /** Le cron d'OVH ne passe pas à une minute garantie : la sauvegarde part au premier passage après 03:00 (D40). */
+    #[DataProvider('backupTimes')]
+    public function test_sauvegarde_quotidienne_part_au_premier_passage_apres_trois_heures(string $time, bool $done, bool $expected): void
+    {
+        $this->app->useStoragePath($this->dir);
+        File::ensureDirectoryExists($this->dir.'/app/backups');
+        File::put($this->dir.'/app/backups/kanatraining-2026-12-23-030000.sql.gz', 'hier');
+        if ($done) {
+            File::put($this->dir.'/app/backups/kanatraining-2026-12-24-030000.sql.gz', 'x');
+        }
+        $this->travelTo(Carbon::parse($time));
+
+        $due = $this->app->make(Schedule::class)->dueEvents($this->app)
+            ->filter(fn ($e) => str_contains($e->command, 'backup:database') && $e->filtersPass($this->app));
+
+        $this->assertCount($expected ? 1 : 0, $due);
     }
 }

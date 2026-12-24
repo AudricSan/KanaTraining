@@ -57,8 +57,13 @@ jobs:
 
   # Même suite sur MariaDB et sur la version de PHP de la production : SQLite ne voit ni les collations
   # ni les types propres à MySQL/MariaDB (import des kana, sauvegarde et restauration).
+  # Les deux pilotes de Laravel sont testés : ils ne traitent pas les collations de la même façon.
   tests-mariadb:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pilote: [mysql, mariadb]
     services:
       mariadb:
         image: mariadb:11.8
@@ -95,7 +100,7 @@ jobs:
 
       - name: Tests sur MariaDB
         env:
-          DB_CONNECTION: mysql
+          DB_CONNECTION: ${{ matrix.pilote }}
           DB_HOST: 127.0.0.1
           DB_PORT: 3306
           DB_DATABASE: kanatraining_test
