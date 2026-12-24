@@ -16,7 +16,8 @@ use Illuminate\Validation\Rule;
  *
  * Choix hors plan : un import sans aucune statistique ni session est refusé (422, « rien à importer »),
  * un corps de plus de 256 Ko est refusé avec 413, les champs en trop sont ignorés (jamais transmis à l'importeur),
- * les dates doivent tomber entre 2000-01-01 et maintenant + 1 minute (tolérance d'horloge), et chaque statistique
+ * les dates doivent tomber entre 2000-01-01 et maintenant + 1 minute (tolérance d'horloge),
+ * un caractère inconnu ou désactivé est ignoré sans bloquer le reste (D40), et chaque statistique
  * accepte en option `last_answered_at` / `last_correct` (nécessaires à l'importeur pour la « dernière réponse »).
  */
 class ImportProgressRequest extends FormRequest
@@ -26,6 +27,9 @@ class ImportProgressRequest extends FormRequest
     public const MAX_STATS = 1000;
 
     public const MAX_SESSIONS = 200;
+
+    /** @var array<int, int> identifiants existants et actifs parmi ceux reçus (en clés), remplis par la validation */
+    private array $knownIds = [];
 
     private const ISO_8601 = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/';
 
@@ -74,6 +78,7 @@ class ImportProgressRequest extends FormRequest
     public function after(): array
     {
         return [function (ValidatorContract $validator) {
+            /** @var \Illuminate\Validation\Validator $validator */
             $data = $validator->getData();
             $stats = $data['stats'] ?? null;
             $sessions = $data['sessions'] ?? null;
@@ -150,9 +155,10 @@ class ImportProgressRequest extends FormRequest
             $ids[] = $key;
         }
 
-        // Une seule requête pour tous les identifiants : tous doivent exister et être actifs.
-        if ($ids !== [] && Character::whereIn('id', $ids)->where('active', true)->count() !== count($ids)) {
-            $validator->errors()->add('stats', 'Caractère inconnu ou inactif.');
+        // Une seule requête pour tous les identifiants. Un caractère retiré du jeu depuis la visite de l'invité ne doit
+        // pas faire refuser tout l'import (que le navigateur renverrait à chaque page) : importData() l'écarte.
+        if ($ids !== []) {
+            $this->knownIds = Character::whereIn('id', $ids)->where('active', true)->pluck('id')->flip()->all();
         }
     }
 
@@ -179,7 +185,7 @@ class ImportProgressRequest extends FormRequest
     public function importData(): array
     {
         $stats = [];
-        foreach ($this->input('stats') as $id => $entry) {
+        foreach (array_intersect_key($this->input('stats'), $this->knownIds) as $id => $entry) {
             $stats[(int) $id] = [
                 'attempts' => (int) $entry['attempts'],
                 'successes' => (int) $entry['successes'],

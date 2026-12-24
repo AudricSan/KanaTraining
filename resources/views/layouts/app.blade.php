@@ -42,18 +42,28 @@
                         </div>
                     </details>
                 @else
-                    <details class="menu">
-                        <summary class="btn" aria-label="{{ __('Se connecter') }}">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-                            <span>{{ __('Se connecter') }}</span>
-                        </summary>
-                        <div class="menu__panel">
-                            <p class="menu__title">{{ __('Ta progression sera enregistrée') }}</p>
-                            <a class="btn" href="{{ route('login.redirect', 'google') }}">{{ __('Continuer avec Google') }}</a>
-                            <a class="btn" href="{{ route('login.redirect', 'discord') }}">{{ __('Continuer avec Discord') }}</a>
-                            <a class="btn" href="{{ route('login.redirect', 'twitch') }}">{{ __('Continuer avec Twitch') }}</a>
-                        </div>
-                    </details>
+                    @php($loginProviders = \App\Http\Controllers\Auth\SocialLoginController::enabledProviders())
+                    {{-- Un fournisseur sans clés est masqué ; sans aucun fournisseur, tout le menu l'est. --}}
+                    @if ($loginProviders !== [])
+                        <details class="menu">
+                            <summary class="btn" aria-label="{{ __('Se connecter') }}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                                <span>{{ __('Se connecter') }}</span>
+                            </summary>
+                            <div class="menu__panel">
+                                <p class="menu__title">{{ __('Ta progression sera enregistrée') }}</p>
+                                @if (in_array('google', $loginProviders, true))
+                                    <a class="btn" href="{{ route('login.redirect', 'google') }}">{{ __('Continuer avec Google') }}</a>
+                                @endif
+                                @if (in_array('discord', $loginProviders, true))
+                                    <a class="btn" href="{{ route('login.redirect', 'discord') }}">{{ __('Continuer avec Discord') }}</a>
+                                @endif
+                                @if (in_array('twitch', $loginProviders, true))
+                                    <a class="btn" href="{{ route('login.redirect', 'twitch') }}">{{ __('Continuer avec Twitch') }}</a>
+                                @endif
+                            </div>
+                        </details>
+                    @endif
                 @endauth
                 <form class="lang-switch" method="POST" action="{{ route('locale.update') }}" role="group" aria-label="{{ __('Choisir la langue') }}">
                     @csrf

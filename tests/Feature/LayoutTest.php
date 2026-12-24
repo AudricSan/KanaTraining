@@ -60,8 +60,40 @@ class LayoutTest extends TestCase
         $this->assertStringNotContainsString('aria-checked', $html);
     }
 
+    private function configurerFournisseurs(string ...$providers): void
+    {
+        foreach ($providers as $provider) {
+            config(["services.{$provider}.client_id" => 'id', "services.{$provider}.client_secret" => 'secret']);
+        }
+    }
+
+    public function test_fournisseur_sans_cles_est_masque_et_son_url_introuvable(): void
+    {
+        $this->configurerFournisseurs('google');
+        config(['services.discord.client_id' => 'id', 'services.discord.client_secret' => '']);
+        config(['services.twitch.client_id' => null, 'services.twitch.client_secret' => null]);
+
+        $this->get('/')->assertOk()
+            ->assertSee(route('login.redirect', 'google'), false)
+            ->assertDontSee(route('login.redirect', 'discord'), false)
+            ->assertDontSee(route('login.redirect', 'twitch'), false);
+        $this->get(route('login.redirect', 'discord'))->assertNotFound();
+    }
+
+    public function test_sans_aucune_cle_le_menu_de_connexion_est_masque(): void
+    {
+        foreach (['google', 'discord', 'twitch'] as $provider) {
+            config(["services.{$provider}.client_id" => null, "services.{$provider}.client_secret" => null]);
+        }
+
+        $this->get('/')->assertOk()
+            ->assertDontSee('<details class="menu">', false)
+            ->assertDontSee('Se connecter');
+    }
+
     public function test_invite_voit_le_menu_de_connexion_avec_les_trois_fournisseurs(): void
     {
+        $this->configurerFournisseurs('google', 'discord', 'twitch');
         $response = $this->get('/')->assertOk();
 
         $response->assertSee('<details class="menu">', false)
@@ -94,6 +126,7 @@ class LayoutTest extends TestCase
 
     public function test_les_textes_du_gabarit_sont_traduits_en_anglais(): void
     {
+        $this->configurerFournisseurs('google');
         $this->withUnencryptedCookie('locale', 'en')->get('/')
             ->assertSee('Skip to content')
             ->assertSee('Sign in')

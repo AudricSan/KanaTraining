@@ -1,0 +1,20 @@
+{
+	admin off
+	persist_config off
+	auto_https off
+	frankenphp
+}
+
+# HTTP simple : Vercel termine le HTTPS devant le conteneur.
+:{$PORT:80} {
+	root /app/public
+	encode zstd gzip
+
+	@cache path */.*
+	respond @cache 404
+
+	# Fichiers de Vite : leur nom change avec leur contenu.
+	header /build/assets/* Cache-Control "public, max-age=31536000, immutable"
+
+	php_server
+}

@@ -1,11 +1,17 @@
 name: Déploiement
 
 # Livraison par FTP vers l'hébergement mutualisé OVH (pas de SSH sur l'offre Perso).
-# Déclenché par un tag `vX.Y.Z`. Secrets à créer dans GitHub (Settings > Secrets) :
-# FTP_URL (ex. ftp://login:motdepasse@ftp.clusterXXX.hosting.ovh.net/kana/).
+# Déclenché à chaque fusion d'une PR dans `main` (push sur main) ou à la main. Secret à créer dans GitHub
+# (Settings > Secrets) : FTP_URL (ex. ftp://login:motdepasse@ftp.clusterXXX.hosting.ovh.net/kana/).
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+  workflow_dispatch:
+
+# `actions: read` : retrouver la dernière version livrée.
+permissions:
+  contents: read
+  actions: read
 
 concurrency:
   group: deploiement
@@ -35,7 +41,10 @@ jobs:
     needs: tests
     runs-on: ubuntu-latest
     steps:
+      # Historique et tags complets : nécessaires pour nommer la version (git describe).
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       # PHP 8.3 : version minimale visée sur l'hébergement ; vérifie la compatibilité des dépendances.
       - uses: shivammathur/setup-php@v2
@@ -63,11 +72,28 @@ jobs:
           pip install --quiet pillow
           python -P scripts/sync-mascots.py latest
 
+      # Dernier tag + commits depuis ce tag + empreinte (ex. v1.0.6-12-gabc1234) ; empreinte seule sans tag.
       - name: Version affichée dans le pied de page
-        run: echo "${GITHUB_REF_NAME}" > VERSION
+        run: git describe --tags --always > VERSION
 
       - name: Build du front
         run: npm ci && npm run build
+
+      # L'envoi de vendor/ ne compare que les tailles : repérer les fichiers modifiés à taille égale
+      # depuis la dernière livraison réussie, pour les renvoyer explicitement.
+      - name: Fichiers de vendor/ modifiés à taille égale
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          livre=$(gh run list --workflow deploy.yml --status success --limit 1 --json headSha --jq '.[0].headSha')
+          test -n "$livre"
+          mkdir "$RUNNER_TEMP/livre"
+          git show "$livre:composer.json" > "$RUNNER_TEMP/livre/composer.json"
+          git show "$livre:composer.lock" > "$RUNNER_TEMP/livre/composer.lock"
+          composer install --working-dir="$RUNNER_TEMP/livre" --no-dev --no-interaction --prefer-dist --no-progress --no-scripts --no-autoloader
+          bash scripts/vendor-meme-taille.sh "$RUNNER_TEMP/livre/vendor" vendor > "$RUNNER_TEMP/meme-taille.lftp"
+          echo "Version en ligne : $livre"
+          cat "$RUNNER_TEMP/meme-taille.lftp"
 
       # lftp tente le chiffrement TLS et se rabat sur le FTP simple si le serveur le refuse.
       # Un seul secret : FTP_URL = ftp://identifiant:motdepasse@hote/dossier/
@@ -87,6 +113,8 @@ jobs:
           mirror -R --verbose=1 --parallel=4 -x '(^|/)\.git[^/]*(/|$)' -x '(^|/)\.env[^/]*$' -x '^(\.claude|\.legacy|\.github|docs|tests|node_modules|vendor)(/|$)' -x '^resources/(js|scss)(/|$)' -x '^storage/(logs|app/backups)(/|$)' -x '^storage/framework/(cache|sessions|views)(/|$)' -x '^(public/hot|ftp\.lftp)$' . .
           # 2) vendor/ (9 000 fichiers) : comparé à la taille seulement, donc seuls les fichiers changés repartent.
           mirror -R --verbose=1 --parallel=8 --ignore-time -x '(^|/)\.git[^/]*(/|$)' -x '^composer(/|$)' -x '^autoload\.php$' vendor vendor
+          # 2 bis) Fichiers de vendor/ modifiés sans changer de taille, que l'étape 2 ne voit pas.
+          source $RUNNER_TEMP/meme-taille.lftp
           # 3) Autoload de Composer : toujours renvoyé en entier. Ses fichiers gardent la même taille
           #    d'un build à l'autre (seul le hachage change), la comparaison par taille les sauterait
           #    et laisserait autoload_real.php et autoload_static.php de deux versions différentes.

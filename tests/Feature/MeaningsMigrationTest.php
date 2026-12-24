@@ -30,12 +30,20 @@ class MeaningsMigrationTest extends TestCase
         $this->migration()->up();
         $this->migration()->up(); // idempotent
 
-        $this->assertSame('{"fr":["jour","soleil"]}', DB::table('characters')->where('character', '日')->value('meanings'));
-        $this->assertSame('[]', DB::table('characters')->where('character', '月')->value('meanings'));
-        $this->assertNull(DB::table('characters')->where('character', '火')->value('meanings'));
+        $this->assertSame(['fr' => ['jour', 'soleil']], $this->meanings('日'));
+        $this->assertSame([], $this->meanings('月'));
+        $this->assertNull($this->meanings('火'));
 
         $this->migration()->down();
 
-        $this->assertSame('["jour","soleil"]', DB::table('characters')->where('character', '日')->value('meanings'));
+        $this->assertSame(['jour', 'soleil'], $this->meanings('日'));
+    }
+
+    /** Contenu décodé : le type JSON natif de MySQL et TiDB réécrit les espaces. */
+    private function meanings(string $character): mixed
+    {
+        $json = DB::table('characters')->where('character', $character)->value('meanings');
+
+        return $json === null ? null : json_decode($json, true, flags: JSON_THROW_ON_ERROR);
     }
 }

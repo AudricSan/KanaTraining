@@ -22,7 +22,7 @@ class MascotTest extends TestCase
         foreach (glob($this->public.'/assets/img/mascot/*/*') ?: [] as $file) {
             unlink($file);
         }
-        foreach (glob($this->public.'/assets/img/mascot/*') ?: [] as $dir) {
+        foreach (glob($this->public.'/assets/img/mascot/*', GLOB_ONLYDIR) ?: [] as $dir) {
             rmdir($dir);
         }
         foreach (['/assets/img/mascot', '/assets/img', '/assets', ''] as $dir) {

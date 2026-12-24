@@ -50,6 +50,12 @@ class DatabaseBackup
         return $path;
     }
 
+    /** Vrai si une sauvegarde du jour de $day existe déjà dans $directory. */
+    public static function existsFor(string $directory, CarbonInterface $day): bool
+    {
+        return (glob(rtrim($directory, '/\\').DIRECTORY_SEPARATOR.self::PREFIX.$day->format('Y-m-d').'-*'.self::SUFFIX) ?: []) !== [];
+    }
+
     /** Génère le dump SQL complet (non compressé) sous forme de chaîne. */
     public function dumpToString(?CarbonInterface $now = null): string
     {

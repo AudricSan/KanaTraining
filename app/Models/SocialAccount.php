@@ -9,6 +9,7 @@ class SocialAccount extends Model
 {
     protected $fillable = ['user_id', 'provider', 'provider_id'];
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

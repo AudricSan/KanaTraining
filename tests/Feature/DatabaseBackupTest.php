@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use PDO;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class DatabaseBackupTest extends TestCase
@@ -42,6 +43,35 @@ class DatabaseBackupTest extends TestCase
             'character_set_id' => $set->id, 'character' => '漢', 'readings' => ['romaji' => ['kan']],
             'meanings' => ['fr' => ["l'homme \"sage\" 🎌"], 'en' => ['wise']], 'active' => true, 'position' => 1,
         ]);
+    }
+
+    /** Restaure le dump dans une base vierge du même moteur que celui des tests (SQLite ou MySQL/MariaDB). */
+    private function restoreInFreshDatabase(string $sql): PDO
+    {
+        if (DB::getDriverName() === 'sqlite') {
+            $fresh = new PDO('sqlite::memory:');
+            $fresh->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $fresh->exec($sql);
+
+            return $fresh;
+        }
+
+        $config = DB::connection()->getConfig();
+        $database = $config['database'].'_restore';
+        $fresh = new PDO("mysql:host={$config['host']};port={$config['port']};charset=utf8mb4", $config['username'], $config['password'], [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        ]);
+        $fresh->exec("DROP DATABASE IF EXISTS `{$database}`");
+        $fresh->exec("CREATE DATABASE `{$database}` CHARACTER SET utf8mb4");
+        $fresh->exec("USE `{$database}`");
+        // Parcourir tous les résultats : sinon l'erreur d'une instruction suivante passerait inaperçue.
+        $statement = $fresh->query($sql);
+        while ($statement->nextRowset()) {
+            continue;
+        }
+        $statement->closeCursor();
+
+        return $fresh;
     }
 
     private function backup(): DatabaseBackup
@@ -98,13 +128,11 @@ class DatabaseBackupTest extends TestCase
 
         $path = $this->backup()->create($this->dir, Carbon::parse('2026-11-29 03:00:00'));
 
-        $fresh = new PDO('sqlite::memory:');
-        $fresh->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-        $fresh->exec(gzdecode(file_get_contents($path)));
+        $fresh = $this->restoreInFreshDatabase(gzdecode(file_get_contents($path)));
 
         foreach (['backup_samples', 'characters', 'character_sets'] as $table) {
             $expected = array_map(fn ($r) => (array) $r, DB::table($table)->orderBy('id')->get()->all());
-            $actual = $fresh->query("SELECT * FROM \"{$table}\" ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
+            $actual = $fresh->query("SELECT * FROM {$table} ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
             $this->assertNotEmpty($actual, $table);
             $this->assertEquals($expected, $actual, $table);
         }
@@ -158,12 +186,33 @@ class DatabaseBackupTest extends TestCase
         }
     }
 
-    public function test_la_sauvegarde_est_planifiee_chaque_jour_a_3h(): void
+    /** @return array<string, array{string, bool, bool}> heure, sauvegarde déjà faite, tâche attendue */
+    public static function backupTimes(): array
     {
-        $event = collect($this->app->make(Schedule::class)->events())
-            ->first(fn ($e) => str_contains($e->command, 'backup:database'));
+        return [
+            'avant 03:00' => ['2026-12-24 02:59:00', false, false],
+            'à 03:00' => ['2026-12-24 03:00:20', false, true],
+            'cron en retard' => ['2026-12-24 03:17:00', false, true],
+            'cron très en retard' => ['2026-12-24 04:42:00', false, true],
+            'déjà faite aujourd\'hui' => ['2026-12-24 04:42:00', true, false],
+        ];
+    }
 
-        $this->assertNotNull($event);
-        $this->assertSame('0 3 * * *', $event->expression);
+    /** Le cron d'OVH ne passe pas à une minute garantie : la sauvegarde part au premier passage après 03:00 (D40). */
+    #[DataProvider('backupTimes')]
+    public function test_sauvegarde_quotidienne_part_au_premier_passage_apres_trois_heures(string $time, bool $done, bool $expected): void
+    {
+        $this->app->useStoragePath($this->dir);
+        File::ensureDirectoryExists($this->dir.'/app/backups');
+        File::put($this->dir.'/app/backups/kanatraining-2026-12-23-030000.sql.gz', 'hier');
+        if ($done) {
+            File::put($this->dir.'/app/backups/kanatraining-2026-12-24-030000.sql.gz', 'x');
+        }
+        $this->travelTo(Carbon::parse($time));
+
+        $due = $this->app->make(Schedule::class)->dueEvents($this->app)
+            ->filter(fn ($e) => str_contains($e->command, 'backup:database') && $e->filtersPass($this->app));
+
+        $this->assertCount($expected ? 1 : 0, $due);
     }
 }
