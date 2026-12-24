@@ -74,6 +74,7 @@ class ImportProgressRequest extends FormRequest
     public function after(): array
     {
         return [function (ValidatorContract $validator) {
+            /** @var \Illuminate\Validation\Validator $validator */
             $data = $validator->getData();
             $stats = $data['stats'] ?? null;
             $sessions = $data['sessions'] ?? null;

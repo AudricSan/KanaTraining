@@ -116,5 +116,7 @@ Desktop.ini
 # ==========================================
 # Mascottes : sources de travail (voir docs/PLAN.md, D25 et D26)
 # ==========================================
-/docs
+# docs/ : seuls les documents Markdown de premier niveau sont versionnés (ni images sources, ni maquettes).
+/docs/*
+!/docs/*.md
 __pycache__/

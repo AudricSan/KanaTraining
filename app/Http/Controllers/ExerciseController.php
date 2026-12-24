@@ -60,7 +60,7 @@ class ExerciseController extends Controller
             'groups' => $catalog->groups(),
             'resume' => $catalog->resume(Auth::user()),
             'selected' => is_array($selected) ? array_map('strval', $selected) : [],
-            'mode' => Mode::tryFrom((string) old('mode', 'saisie'))?->value ?? 'saisie',
+            'mode' => (Mode::tryFrom((string) old('mode', 'saisie')) ?? Mode::Saisie)->value,
             'size' => in_array((string) old('size', '10'), ['10', '20', 'libre'], true) ? (string) old('size', '10') : '10',
             // Après une saisie renvoyée (erreur de validation), la personnalisation reste ouverte.
             'customOpen' => old('set_keys') !== null || old('mode') !== null,

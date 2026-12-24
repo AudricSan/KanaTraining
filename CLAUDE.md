@@ -16,8 +16,11 @@ PHP 8.3+ (testé en 8.4), Laravel 12, MySQL/MariaDB en développement, SQLite en
 
 - Installation en une commande : `composer setup` (dépendances, `.env`, clé, migrations, build front). Créer d'abord la base `kanatraining` (MySQL) ou changer `DB_CONNECTION` dans `.env`.
 - Développement : `composer dev` (serveur, file d'attente, logs, Vite).
-- Tests : `composer test` (ou `php artisan test`).
-- Style : `vendor/bin/pint` (ajouter `--test` pour vérifier sans modifier).
+- **Tout vérifier avant une PR : `composer check`** (style, PHPStan, tests PHP, tests JavaScript, failles connues).
+- Tests : `composer test` ; un seul fichier : `php artisan test tests/Feature/HomeTest.php` ; JavaScript : `npm test` (`tests/js/`).
+- Tests sur MySQL/MariaDB : définir `DB_CONNECTION=mysql` et une base **dédiée** (`DB_DATABASE=kanatraining_test`) dans l'environnement du terminal. La base est vidée, et une base `…_restore` est créée.
+- Analyse statique : `composer stan` (PHPStan niveau 5, `phpstan.neon`).
+- Style : `vendor/bin/pint` corrige, `composer lint` vérifie.
 - Sous XAMPP/Windows, PHP est `D:\audri\Xamp\php\php.exe` s'il n'est pas dans le PATH.
 
 ## Principes de conception (voir PLAN.md §4)
@@ -34,7 +37,7 @@ PHP 8.3+ (testé en 8.4), Laravel 12, MySQL/MariaDB en développement, SQLite en
 - `main` : production. Chaque fusion déclenche le workflow `Déploiement` (tests, build, envoi FTP). Jamais de commit direct.
 - `dev` : intégration. Les branches thématiques y arrivent par PR ; une PR `dev` → `main` livre le lot.
 - Branches thématiques, créées depuis `dev`, en minuscules avec un préfixe : `feat/…` (fonctionnalité), `fix/…` (correctif), `docs/…`, `ci/…` (workflows, déploiement), `chore/…`. Un sujet par branche.
-- Une PR n'est fusionnée qu'avec le job `tests` vert (Pint + PHPUnit) ; commit de fusion, jamais de force-push sur `main` ni `dev`.
+- Une PR n'est fusionnée qu'avec les jobs `tests` (Pint, PHPStan, PHPUnit, tests JavaScript) et `tests-mariadb` verts ; commit de fusion, jamais de force-push sur `main` ni `dev`.
 - Correctif urgent : `fix/…` depuis `main`, PR vers `main`, puis `main` fusionné dans `dev`.
 - Les tags `vX.Y.Z` posés sur `main` sont de simples repères : la version du pied de page vient de `git describe`.
 

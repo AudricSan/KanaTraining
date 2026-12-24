@@ -1,0 +1,13 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 5
+    parseModelCastsMethod: true
+    # Les types PHPDoc décrivent des données externes (JSON, session) : les gardes défensives restent légitimes.
+    treatPhpDocTypesAsCertain: false
+    paths:
+        - app
+        - config
+        - database
+        - routes

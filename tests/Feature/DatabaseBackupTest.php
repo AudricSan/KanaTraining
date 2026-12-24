@@ -44,6 +44,35 @@ class DatabaseBackupTest extends TestCase
         ]);
     }
 
+    /** Restaure le dump dans une base vierge du même moteur que celui des tests (SQLite ou MySQL/MariaDB). */
+    private function restoreInFreshDatabase(string $sql): PDO
+    {
+        if (DB::getDriverName() === 'sqlite') {
+            $fresh = new PDO('sqlite::memory:');
+            $fresh->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $fresh->exec($sql);
+
+            return $fresh;
+        }
+
+        $config = DB::connection()->getConfig();
+        $database = $config['database'].'_restore';
+        $fresh = new PDO("mysql:host={$config['host']};port={$config['port']};charset=utf8mb4", $config['username'], $config['password'], [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        ]);
+        $fresh->exec("DROP DATABASE IF EXISTS `{$database}`");
+        $fresh->exec("CREATE DATABASE `{$database}` CHARACTER SET utf8mb4");
+        $fresh->exec("USE `{$database}`");
+        // Parcourir tous les résultats : sinon l'erreur d'une instruction suivante passerait inaperçue.
+        $statement = $fresh->query($sql);
+        while ($statement->nextRowset()) {
+            continue;
+        }
+        $statement->closeCursor();
+
+        return $fresh;
+    }
+
     private function backup(): DatabaseBackup
     {
         return $this->app->make(DatabaseBackup::class);
@@ -98,13 +127,11 @@ class DatabaseBackupTest extends TestCase
 
         $path = $this->backup()->create($this->dir, Carbon::parse('2026-11-29 03:00:00'));
 
-        $fresh = new PDO('sqlite::memory:');
-        $fresh->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-        $fresh->exec(gzdecode(file_get_contents($path)));
+        $fresh = $this->restoreInFreshDatabase(gzdecode(file_get_contents($path)));
 
         foreach (['backup_samples', 'characters', 'character_sets'] as $table) {
             $expected = array_map(fn ($r) => (array) $r, DB::table($table)->orderBy('id')->get()->all());
-            $actual = $fresh->query("SELECT * FROM \"{$table}\" ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
+            $actual = $fresh->query("SELECT * FROM {$table} ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
             $this->assertNotEmpty($actual, $table);
             $this->assertEquals($expected, $actual, $table);
         }
