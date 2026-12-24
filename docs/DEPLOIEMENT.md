@@ -73,7 +73,7 @@ Décision D41 de `PLAN.md`. OVH continue de servir le site jusqu'à l'étape 6 :
    - Vérifier la version avec `SELECT VERSION()`. La v8.5.8 a un défaut (dans une transaction, `ORDER BY id` ignore les lignes qu'elle vient d'insérer). L'application n'utilise pas ce cas, mais toute nouvelle migration doit l'éviter.
 4. **Projet Vercel** : importer le dépôt GitHub (`vercel.json` choisit le conteneur et la région). Vercel construit la production depuis `main` par défaut ; il faut donc que la branche choisie contienne le `Dockerfile` :
    - **sans toucher à OVH** : régler la branche de production du projet Vercel sur `dev` pendant l'essai, puis la remettre sur `main` à la bascule ;
-   - **ou** fusionner d'abord `dev` dans `main`, ce qui livre aussi sur OVH (section 4, `vendor/` à renvoyer en entier).
+   - **ou** fusionner d'abord `dev` dans `main`, ce qui livre aussi sur OVH (section 3). Vu le nombre de dépendances mises à jour, renvoyer alors `vendor/` en entier par FTP : le workflow ne compare que la taille des fichiers et sauterait un correctif de même taille.
 
    Variables d'environnement, à saisir dans Vercel uniquement :
 
