@@ -184,7 +184,10 @@ jobs:
           diff avant.txt apres.txt
 
       - name: Image de production
-        run: docker build -t kanatraining .
+        run: |
+          docker build -t kanatraining .
+          # Certificats exigés par la connexion chiffrée à TiDB Cloud (MYSQL_ATTR_SSL_CA).
+          docker run --rm kanatraining test -s /etc/ssl/certs/ca-certificates.crt
 
       - name: Démarrage de l'image
         run: |

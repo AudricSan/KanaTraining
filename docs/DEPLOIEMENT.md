@@ -71,7 +71,11 @@ Décision D41 de `PLAN.md`. OVH continue de servir le site jusqu'à l'étape 6 :
    - Décompresser le `.sql.gz`, puis importer le `.sql` dans TiDB (client `mysql` avec `--ssl-ca`, ou HeidiSQL).
    - `php artisan site:update --env=tidb` : migrations manquantes et jeu de caractères.
    - Vérifier la version avec `SELECT VERSION()`. La v8.5.8 a un défaut (dans une transaction, `ORDER BY id` ignore les lignes qu'elle vient d'insérer). L'application n'utilise pas ce cas, mais toute nouvelle migration doit l'éviter.
-4. **Projet Vercel** : importer le dépôt GitHub (`vercel.json` choisit le conteneur et la région). Variables d'environnement, à saisir dans Vercel uniquement :
+4. **Projet Vercel** : importer le dépôt GitHub (`vercel.json` choisit le conteneur et la région). Vercel construit la production depuis `main` par défaut ; il faut donc que la branche choisie contienne le `Dockerfile` :
+   - **sans toucher à OVH** : régler la branche de production du projet Vercel sur `dev` pendant l'essai, puis la remettre sur `main` à la bascule ;
+   - **ou** fusionner d'abord `dev` dans `main`, ce qui livre aussi sur OVH (section 4, `vendor/` à renvoyer en entier).
+
+   Variables d'environnement, à saisir dans Vercel uniquement :
 
    | Variable | Valeur |
    |---|---|
@@ -91,7 +95,7 @@ Décision D41 de `PLAN.md`. OVH continue de servir le site jusqu'à l'étape 6 :
 
    `APP_ENV`, `APP_DEBUG`, `LOG_CHANNEL` et les chemins d'écriture sont déjà fixés par l'image. Réserver ces variables à l'environnement « Production » : les aperçus ne doivent pas écrire dans la vraie base.
 5. **Essai sur l'adresse Vercel** : ajouter `APP_URL/callback` aux trois applications OAuth, puis dérouler la section 5. Vérifier aussi que la fonction tourne bien à Tokyo (`hnd1`).
-6. **Bascule** : refaire les étapes 1 et 3 avec une sauvegarde fraîche (les réponses données entre-temps sur OVH seraient perdues), mettre `APP_URL` à sa valeur finale, redéployer, ajouter le domaine dans Vercel, puis changer l'enregistrement DNS `kana`. Retour arrière : remettre l'ancien enregistrement, tant qu'OVH répond.
+6. **Bascule** : fusionner `dev` dans `main` et remettre la branche de production Vercel sur `main` si ce n'est pas fait, refaire les étapes 1 et 3 avec une sauvegarde fraîche (les réponses données entre-temps sur OVH seraient perdues), mettre `APP_URL` à sa valeur finale, redéployer, ajouter le domaine dans Vercel, puis changer l'enregistrement DNS `kana`. Retour arrière : remettre l'ancien enregistrement, tant qu'OVH répond.
 7. **Après la bascule** : retirer `deploy.yml`, `scripts/cron-*.php` et le secret `FTP_URL`.
 
 Livrer ensuite une version : la fusion dans `main` construit et publie l'image. Si elle contient une migration ou une correction du jeu de caractères, lancer `php artisan site:update --env=tidb` depuis le poste.
