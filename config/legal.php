@@ -10,6 +10,8 @@ return [
         'address' => env('LEGAL_PUBLISHER_ADDRESS') ?: '',
     ],
     'contact' => [
+        // La page de contact, si elle est renseignée, s'affiche à la place de l'e-mail.
+        'url' => env('LEGAL_CONTACT_URL') ?: '',
         'email' => env('LEGAL_CONTACT_EMAIL') ?: '',
     ],
     'host' => [
