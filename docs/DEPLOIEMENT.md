@@ -1,5 +1,7 @@
 # Déploiement — KanaTraining (M6)
 
+> L'hébergement OVH expire le 01/01/2027. La cible est Vercel + TiDB Cloud : voir la section 6. Les sections 1 à 4 valent jusqu'à la bascule.
+
 Spécification : décision D17 de `PLAN.md`. Hébergement : OVH **Perso** (mutualisé, sans SSH), site `https://kana.audricrosier.be`.
 
 ## 1. Une seule fois — côté OVH
@@ -49,3 +51,48 @@ Retour arrière : `git revert` du commit fautif sur une branche `fix/…`, PR ve
 - [ ] Une sauvegarde produite et restaurée une fois.
 - [ ] Mentions légales renseignées (`/mentions-legales`).
 - [ ] Débogage coupé : une adresse en erreur (ex. ouvrir `/exercice/reponse` dans le navigateur) affiche une page courte, sans code source.
+
+## 6. Bascule vers Vercel + TiDB Cloud
+
+Décision D41 de `PLAN.md`. OVH continue de servir le site jusqu'à l'étape 6 : rien n'est coupé avant.
+
+1. **Sauvegarde OVH** : télécharger par FTP le dernier `kana/storage/app/backups/*.sql.gz` (ou exporter la base depuis phpMyAdmin). En garder une copie hors d'OVH.
+2. **TiDB Cloud** : créer un cluster Starter à Tokyo et une base `kanatraining`. Sur le poste, créer un fichier `.env.tidb` (ignoré par Git) à partir de `.env`, avec les accès TiDB :
+   ```dotenv
+   DB_CONNECTION=mysql
+   DB_HOST=…
+   DB_PORT=4000
+   DB_DATABASE=kanatraining
+   DB_USERNAME=…
+   DB_PASSWORD=…
+   MYSQL_ATTR_SSL_CA=D:/audri/Xamp/apache/bin/curl-ca-bundle.crt
+   ```
+3. **Données, dans cet ordre** : restaurer la sauvegarde, **puis** mettre à jour. Un import dans une base vide donnerait d'autres identifiants aux caractères, et la progression gardée dans le navigateur des invités serait attribuée aux mauvais caractères.
+   - Décompresser le `.sql.gz`, puis importer le `.sql` dans TiDB (client `mysql` avec `--ssl-ca`, ou HeidiSQL).
+   - `php artisan site:update --env=tidb` : migrations manquantes et jeu de caractères.
+4. **Projet Vercel** : importer le dépôt GitHub (`vercel.json` choisit le conteneur et la région). Variables d'environnement, à saisir dans Vercel uniquement :
+
+   | Variable | Valeur |
+   |---|---|
+   | `APP_KEY` | celle d'OVH, pour ne pas déconnecter les comptes |
+   | `APP_URL` | l'adresse de test, puis `https://kana.audricrosier.be` à la bascule |
+   | `APP_LOCALE`, `APP_FALLBACK_LOCALE` | `fr` |
+   | `TRUSTED_PROXIES` | `*` |
+   | `DB_*` | accès TiDB, `DB_PORT=4000` |
+   | `MYSQL_ATTR_SSL_CA` | `/etc/ssl/certs/ca-certificates.crt` |
+   | `SESSION_DRIVER`, `CACHE_STORE` | `database` |
+   | `SESSION_SECURE_COOKIE` | `true` |
+   | `QUEUE_CONNECTION` | `sync` |
+   | `LOG_LEVEL` | `warning` |
+   | `GOOGLE_*`, `DISCORD_*`, `TWITCH_*` | clés OAuth |
+   | `LEGAL_*` | éditeur, contact et **hébergeur** : `LEGAL_HOST_NAME` et `LEGAL_HOST_ADDRESS` doivent nommer Vercel, sinon la page cite OVH |
+   | `APP_SOURCE_URL` | adresse du dépôt public |
+
+   `APP_ENV`, `APP_DEBUG`, `LOG_CHANNEL` et les chemins d'écriture sont déjà fixés par l'image. Réserver ces variables à l'environnement « Production » : les aperçus ne doivent pas écrire dans la vraie base.
+5. **Essai sur l'adresse Vercel** : ajouter `APP_URL/callback` aux trois applications OAuth, puis dérouler la section 5. Vérifier aussi que la fonction tourne bien à Tokyo (`hnd1`).
+6. **Bascule** : refaire les étapes 1 et 3 avec une sauvegarde fraîche (les réponses données entre-temps sur OVH seraient perdues), mettre `APP_URL` à sa valeur finale, redéployer, ajouter le domaine dans Vercel, puis changer l'enregistrement DNS `kana`. Retour arrière : remettre l'ancien enregistrement, tant qu'OVH répond.
+7. **Après la bascule** : retirer `deploy.yml`, `scripts/cron-*.php` et le secret `FTP_URL`.
+
+Livrer ensuite une version : la fusion dans `main` construit et publie l'image. Si elle contient une migration ou une correction du jeu de caractères, lancer `php artisan site:update --env=tidb` depuis le poste.
+
+**Sauvegardes** : le disque d'un conteneur Vercel est effacé à chaque arrêt, donc rien n'y est planifié. Lancer `php artisan backup:database --env=tidb` depuis le poste (fichier dans `storage/app/backups`), par exemple avec le Planificateur de tâches de Windows. Ne jamais déposer ce fichier sur GitHub : il contient des adresses e-mail et le dépôt est public.
