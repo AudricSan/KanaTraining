@@ -80,7 +80,7 @@ class LegalPageTest extends TestCase
 
     public function test_valeurs_vides_en_anglais_et_echappement_des_valeurs_configurees(): void
     {
-        config(['legal.publisher.name' => '', 'legal.publisher.address' => '', 'legal.contact.email' => '']);
+        config(['legal.publisher.name' => '', 'legal.publisher.address' => '', 'legal.contact.email' => '', 'legal.contact.url' => '']);
         $this->withUnencryptedCookie('locale', 'en')->get('/mentions-legales')->assertOk()
             ->assertSee('Information not provided')->assertDontSee('mailto:', false)
             ->assertSee('write to the site publisher');
@@ -91,7 +91,7 @@ class LegalPageTest extends TestCase
 
     public function test_la_page_reste_propre_si_les_valeurs_sont_vides_en_production(): void
     {
-        config(['legal.publisher.name' => '', 'legal.publisher.address' => '', 'legal.contact.email' => '']);
+        config(['legal.publisher.name' => '', 'legal.publisher.address' => '', 'legal.contact.email' => '', 'legal.contact.url' => '']);
         $this->app['env'] = 'production';
 
         $this->get('/mentions-legales')
@@ -107,7 +107,7 @@ class LegalPageTest extends TestCase
 
     public function test_legal_check_liste_les_valeurs_manquantes(): void
     {
-        config(['legal.publisher.name' => '', 'legal.publisher.address' => '', 'legal.contact.email' => '']);
+        config(['legal.publisher.name' => '', 'legal.publisher.address' => '', 'legal.contact.email' => '', 'legal.contact.url' => '']);
 
         $this->artisan('legal:check')
             ->expectsOutputToContain('LEGAL_PUBLISHER_NAME')
@@ -127,5 +127,29 @@ class LegalPageTest extends TestCase
     {
         $this->assertSame('OVH SAS', config('legal.host.name'));
         $this->assertSame('2 rue Kellermann, 59100 Roubaix, France', config('legal.host.address'));
+    }
+
+    /** PLAN.md D42 : une page de contact remplace l'adresse e-mail. */
+    public function test_la_page_de_contact_remplace_l_e_mail(): void
+    {
+        $this->fill();
+        config(['legal.contact.url' => 'https://exemple.test/contact']);
+
+        $this->get('/mentions-legales')->assertOk()
+            ->assertSee('<a href="https://exemple.test/contact" rel="noopener">https://exemple.test/contact</a>', false)
+            ->assertSeeText('utilise la page de contact : https://exemple.test/contact.')
+            ->assertDontSee('mailto:', false)
+            ->assertDontSee('contact@example.test');
+
+        $this->withUnencryptedCookie('locale', 'en')->get('/mentions-legales')->assertOk()
+            ->assertSeeText('To exercise it, use the contact page: https://exemple.test/contact.');
+    }
+
+    public function test_legal_check_accepte_une_page_de_contact_sans_e_mail(): void
+    {
+        $this->fill();
+        config(['legal.contact.email' => '', 'legal.contact.url' => 'https://exemple.test/contact']);
+
+        $this->artisan('legal:check')->assertExitCode(0);
     }
 }

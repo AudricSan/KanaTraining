@@ -7,9 +7,9 @@
     "license": "AGPL-3.0-or-later",
     "require": {
         "php": "^8.3",
-        "laravel/framework": "^12.0",
+        "laravel/framework": "^13.0",
         "laravel/socialite": "^5.33",
-        "laravel/tinker": "^2.10.1",
+        "laravel/tinker": "^3.0",
         "socialiteproviders/discord": "^4.2",
         "socialiteproviders/twitch": "^5.4"
     },
@@ -21,7 +21,7 @@
         "laravel/sail": "^1.41",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
-        "phpunit/phpunit": "^11.5.3"
+        "phpunit/phpunit": "^12.5.0"
     },
     "autoload": {
         "psr-4": {

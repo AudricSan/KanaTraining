@@ -10,6 +10,7 @@
         $email = $legal['contact']['email'];
         $mailto = $email ? '<a href="mailto:'.e($email).'">'.e($email).'</a>' : null;
         $link = fn (string $url, string $label) => '<a href="'.e($url).'" rel="noopener">'.e($label).'</a>';
+        $contactPage = $legal['contact']['url'] ? $link($legal['contact']['url'], $legal['contact']['url']) : null;
     @endphp
 
     <article class="prose">
@@ -33,7 +34,7 @@
 
         <section>
             <h2>{{ __('Contact') }}</h2>
-            <p>{!! $mailto ?? e($unknown) !!}</p>
+            <p>{!! $contactPage ?? $mailto ?? e($unknown) !!}</p>
         </section>
 
         <section>
@@ -55,7 +56,9 @@
         <section>
             <h2>{{ __('Tes droits') }}</h2>
             <p>
-                @if ($mailto)
+                @if ($contactPage)
+                    {!! __('Conformément au RGPD, tu disposes d\'un droit d\'accès, de rectification et d\'effacement de tes données. Pour l\'exercer, utilise la page de contact : :contact.', ['contact' => $contactPage]) !!}
+                @elseif ($mailto)
                     {!! __('Conformément au RGPD, tu disposes d\'un droit d\'accès, de rectification et d\'effacement de tes données. Pour l\'exercer, écris à :contact.', ['contact' => $mailto]) !!}
                 @else
                     {{ __('Conformément au RGPD, tu disposes d\'un droit d\'accès, de rectification et d\'effacement de tes données. Pour l\'exercer, écris à l\'éditeur du site.') }}

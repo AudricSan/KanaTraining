@@ -90,7 +90,11 @@ Décision D41 de `PLAN.md`. OVH continue de servir le site jusqu'à l'étape 6 :
    | `QUEUE_CONNECTION` | `sync` |
    | `LOG_LEVEL` | `warning` |
    | `GOOGLE_*`, `DISCORD_*`, `TWITCH_*` | clés OAuth |
-   | `LEGAL_*` | éditeur, contact et **hébergeur** : `LEGAL_HOST_NAME` et `LEGAL_HOST_ADDRESS` doivent nommer Vercel, sinon la page cite OVH |
+   | `LEGAL_PUBLISHER_NAME` | nom ou pseudonyme de l'éditeur |
+   | `LEGAL_PUBLISHER_ADDRESS` | adresse affichée, par exemple « Ville, pays » |
+   | `LEGAL_CONTACT_URL` | page de contact (ou `LEGAL_CONTACT_EMAIL`, affiché seulement sans page de contact) |
+   | `LEGAL_HOST_NAME` | `Vercel Inc.` |
+   | `LEGAL_HOST_ADDRESS` | `440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis` (vérifiée sur vercel.com le 2026-12-24) |
    | `APP_SOURCE_URL` | adresse du dépôt public |
 
    `APP_ENV`, `APP_DEBUG`, `LOG_CHANNEL` et les chemins d'écriture sont déjà fixés par l'image. Réserver ces variables à l'environnement « Production » : les aperçus ne doivent pas écrire dans la vraie base.

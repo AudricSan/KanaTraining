@@ -157,6 +157,7 @@
     "Les données d'un compte sont conservées tant que le compte existe, puis supprimées à ta demande. Les sauvegardes de la base sont conservées 14 jours.": "Les données d'un compte sont conservées tant que le compte existe, puis supprimées à ta demande. Les sauvegardes de la base sont conservées 14 jours.",
     "Tes droits": "Tes droits",
     "Conformément au RGPD, tu disposes d'un droit d'accès, de rectification et d'effacement de tes données. Pour l'exercer, écris à :contact.": "Conformément au RGPD, tu disposes d'un droit d'accès, de rectification et d'effacement de tes données. Pour l'exercer, écris à :contact.",
+    "Conformément au RGPD, tu disposes d'un droit d'accès, de rectification et d'effacement de tes données. Pour l'exercer, utilise la page de contact : :contact.": "Conformément au RGPD, tu disposes d'un droit d'accès, de rectification et d'effacement de tes données. Pour l'exercer, utilise la page de contact : :contact.",
     "Conformément au RGPD, tu disposes d'un droit d'accès, de rectification et d'effacement de tes données. Pour l'exercer, écris à l'éditeur du site.": "Conformément au RGPD, tu disposes d'un droit d'accès, de rectification et d'effacement de tes données. Pour l'exercer, écris à l'éditeur du site.",
     "Code source de ce service : :url": "Code source de ce service : :url",
     "Licence du code": "Licence du code",

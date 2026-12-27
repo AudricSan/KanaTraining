@@ -23,6 +23,10 @@ class LegalCheck extends Command
     {
         $missing = [];
         foreach (self::REQUIRED as $key => $env) {
+            // Une page de contact dispense d'afficher une adresse e-mail.
+            if ($key === 'contact.email' && trim((string) config('legal.contact.url')) !== '') {
+                continue;
+            }
             if (trim((string) config('legal.'.$key)) === '') {
                 $missing[] = $env;
             }
